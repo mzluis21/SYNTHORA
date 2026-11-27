@@ -1,5 +1,20 @@
 
+/* ======================================================
+   SYNTHORA — MUSIC INTELLIGENCE SYSTEM
+   STYLE SHEET V1.1
+====================================================== */
+
+
+/* ======================================================
+   1. FONTES
+====================================================== */
+
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+
+/* ======================================================
+   2. RESET GLOBAL
+====================================================== */
 
 * {
     margin: 0;
@@ -7,13 +22,21 @@
     box-sizing: border-box;
 }
 
+
+/* ======================================================
+   3. CONFIGURAÇÕES GERAIS
+====================================================== */
+
 body {
     min-height: 100vh;
     background: #080812;
     color: #fff;
+
     font-family: 'Inter', sans-serif;
+
     display: grid;
     place-items: center;
+
     padding: 25px;
 }
 
@@ -21,6 +44,11 @@ body {
     width: 100%;
     max-width: 900px;
 }
+
+
+/* ======================================================
+   4. HEADER
+====================================================== */
 
 .header {
     display: flex;
@@ -37,10 +65,18 @@ body {
 .brand-icon {
     width: 43px;
     height: 43px;
+
     display: grid;
     place-items: center;
-    background: linear-gradient(135deg, #a855f7, #06b6d4);
+
+    background: linear-gradient(
+        135deg,
+        #a855f7,
+        #06b6d4
+    );
+
     border-radius: 12px;
+
     font-weight: 800;
     font-size: 23px;
 }
@@ -53,15 +89,26 @@ body {
 .brand p {
     color: #77778e;
     font-size: 9px;
+
     margin-top: 4px;
+
     letter-spacing: 1px;
 }
 
+
+/* ======================================================
+   5. STATUS DO SISTEMA
+====================================================== */
+
 .status {
     color: #ff6464;
+
     border: 1px solid #ff646455;
+
     padding: 8px 13px;
+
     border-radius: 20px;
+
     font-size: 10px;
     letter-spacing: 1px;
 }
@@ -71,46 +118,71 @@ body {
     border-color: #45e6ad66;
 }
 
+
+/* ======================================================
+   6. HERO SECTION
+====================================================== */
+
 .hero {
     margin: 85px 0 45px;
 }
 
 .eyebrow {
     color: #a855f7;
+
     font-size: 11px;
     letter-spacing: 3px;
 }
 
 .hero h2 {
     font-size: clamp(38px, 7vw, 65px);
+
     line-height: 1.08;
+
     margin: 17px 0;
+
     letter-spacing: -3px;
 }
 
 .hero h2 span {
-    background: linear-gradient(90deg, #b45cff, #22d3ee);
+    background: linear-gradient(
+        90deg,
+        #b45cff,
+        #22d3ee
+    );
+
     color: transparent;
     background-clip: text;
 }
 
 .hero p {
     color: #85859b;
+
     font-size: 14px;
     line-height: 1.6;
 }
 
+
+/* ======================================================
+   7. AUDIO VISUALIZER
+====================================================== */
+
 .visualizer {
     background: #11111f;
+
     border: 1px solid #27273b;
+
     border-radius: 18px;
+
     padding: 24px;
 }
 
 .visualizer-info {
     display: flex;
     justify-content: space-between;
+
     color: #9696ac;
+
     font-size: 10px;
     letter-spacing: 1px;
 }
@@ -119,29 +191,48 @@ body {
     color: #b45cff;
 }
 
+
+/* ======================================================
+   8. CANVAS
+====================================================== */
+
 canvas {
     display: block;
+
     width: 100%;
     height: 240px;
+
     margin: 20px 0;
 }
 
+
+/* ======================================================
+   9. FREQUENCY METRICS
+====================================================== */
+
 .metrics {
     display: grid;
+
     grid-template-columns: repeat(3, 1fr);
+
     gap: 12px;
 }
 
 .metrics div {
     background: #191929;
+
     border-radius: 10px;
+
     padding: 15px;
 }
 
 .metrics span {
     display: block;
+
     color: #85859b;
+
     font-size: 10px;
+
     margin-bottom: 7px;
 }
 
@@ -149,43 +240,277 @@ canvas {
     font-size: 20px;
 }
 
+
+/* ======================================================
+   10. BEAT ENGINE
+====================================================== */
+
+.beat-engine {
+    background: #11111f;
+
+    border: 1px solid #27273b;
+
+    border-radius: 18px;
+
+    padding: 24px;
+
+    margin-top: 20px;
+
+    overflow: hidden;
+
+    position: relative;
+}
+
+
+/* Cabeçalho do Beat Engine */
+
+.beat-header {
+    display: flex;
+
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 15px;
+}
+
+.beat-header h3 {
+    font-size: 17px;
+
+    letter-spacing: 2px;
+
+    margin-top: 8px;
+}
+
+.beat-status {
+    color: #45e6ad;
+
+    border: 1px solid #45e6ad44;
+
+    background: #45e6ad0a;
+
+    padding: 7px 10px;
+
+    border-radius: 20px;
+
+    font-size: 9px;
+
+    letter-spacing: 1px;
+}
+
+
+/* Conteúdo principal */
+
+.beat-content {
+    display: flex;
+
+    align-items: center;
+    justify-content: space-between;
+
+    padding: 30px 15px;
+
+    gap: 20px;
+}
+
+
+/* Contador de batidas */
+
+.beat-info {
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 8px;
+}
+
+.beat-info span {
+    color: #85859b;
+
+    font-size: 10px;
+
+    letter-spacing: 2px;
+}
+
+.beat-info strong {
+    color: #c084fc;
+
+    font-size: 48px;
+
+    font-weight: 800;
+
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.beat-info small {
+    color: #77778e;
+
+    font-size: 11px;
+}
+
+
+/* ======================================================
+   11. BEAT PULSE
+====================================================== */
+
+.beat-visual {
+    display: grid;
+    place-items: center;
+
+    width: 110px;
+    height: 110px;
+
+    background: #191929;
+
+    border-radius: 50%;
+}
+
+.beat-pulse {
+    width: 70px;
+    height: 70px;
+
+    border: 2px solid #a855f7;
+
+    border-radius: 50%;
+
+    display: flex;
+
+    align-items: center;
+    justify-content: center;
+
+    color: #c084fc;
+
+    font-size: 11px;
+
+    font-weight: 800;
+
+    letter-spacing: 2px;
+
+    box-shadow: 0 0 15px #a855f722;
+
+    transition: transform 0.1s;
+}
+
+
+/* Animação ativada pelo JavaScript */
+
+.beat-pulse.beat-active {
+    animation: beatAnimation 0.25s ease-out;
+}
+
+
+/* Efeito de batida */
+
+@keyframes beatAnimation {
+
+    0% {
+        transform: scale(1);
+
+        box-shadow:
+            0 0 0 rgba(168, 85, 247, 0);
+    }
+
+    50% {
+        transform: scale(1.35);
+
+        background: #a855f733;
+
+        box-shadow:
+            0 0 30px rgba(168, 85, 247, 0.8);
+    }
+
+    100% {
+        transform: scale(1);
+
+        background: transparent;
+
+        box-shadow:
+            0 0 0 rgba(168, 85, 247, 0);
+    }
+
+}
+
+
+/* Descrição do detector */
+
+.beat-description {
+    color: #77778e;
+
+    font-size: 11px;
+
+    line-height: 1.6;
+
+    border-top: 1px solid #27273b;
+
+    padding-top: 15px;
+}
+
+
+/* ======================================================
+   12. CONTROLES
+====================================================== */
+
 .controls {
     text-align: center;
+
     margin: 30px 0;
 }
 
 button {
-    background: linear-gradient(100deg, #9333ea, #0891b2);
+    background: linear-gradient(
+        100deg,
+        #9333ea,
+        #0891b2
+    );
+
     color: white;
+
     border: 0;
+
     border-radius: 10px;
+
     padding: 16px 28px;
+
     font-weight: 700;
+
     letter-spacing: 1px;
+
     cursor: pointer;
+
     transition: .2s;
 }
 
 button:hover {
     transform: translateY(-2px);
+
     filter: brightness(1.15);
 }
 
 button:disabled {
     opacity: .6;
+
     cursor: wait;
 }
 
 #message {
     color: #85859b;
+
     font-size: 12px;
+
     margin-top: 15px;
 }
 
+
+/* ======================================================
+   13. FOOTER
+====================================================== */
+
 footer {
     text-align: center;
+
     color: #55556d;
+
     font-size: 10px;
+
     letter-spacing: 2px;
 }
 
@@ -193,9 +518,23 @@ footer span {
     color: #a855f7;
 }
 
+
+/* ======================================================
+   14. RESPONSIVIDADE
+====================================================== */
+
 @media (max-width: 500px) {
+
+    body {
+        padding: 18px;
+    }
+
     .hero {
         margin-top: 60px;
+    }
+
+    .hero h2 {
+        letter-spacing: -2px;
     }
 
     .visualizer {
@@ -205,4 +544,50 @@ footer span {
     canvas {
         height: 180px;
     }
+
+    .metrics {
+        gap: 8px;
+    }
+
+    .metrics div {
+        padding: 12px;
+    }
+
+    .metrics strong {
+        font-size: 18px;
+    }
+
+    .beat-engine {
+        padding: 18px;
+    }
+
+    .beat-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .beat-content {
+        padding: 25px 5px;
+    }
+
+    .beat-info strong {
+        font-size: 40px;
+    }
+
+    .beat-visual {
+        width: 90px;
+        height: 90px;
+    }
+
+    .beat-pulse {
+        width: 60px;
+        height: 60px;
+    }
+
+    button {
+        width: 100%;
+    }
+
 }
+
+

@@ -1,529 +1,665 @@
 
-// ======================================================
-// 1. CAPTURA DOS ELEMENTOS HTML
-// ======================================================
+/* ======================================================
+   SYNTHORA — AUDIO ANALYZER + BEAT ENGINE
+   ====================================================== */
 
-// Captura o botão responsável por iniciar e desligar o sistema.
+
+/* ======================================================
+   1. CAPTURA DOS ELEMENTOS HTML
+   ====================================================== */
+
 const startButton = document.getElementById("startButton");
 
-// Captura o elemento que mostra se o sistema está ONLINE ou OFFLINE.
 const statusElement = document.getElementById("status");
-
-// Captura o elemento que apresenta mensagens para o usuário.
 const message = document.getElementById("message");
 
-// Captura o elemento Canvas, onde será desenhado o visualizador.
 const canvas = document.getElementById("visualizer");
-
-// Obtém o contexto 2D do Canvas.
-// É através dele que conseguimos desenhar barras, linhas e formas.
 const ctx = canvas.getContext("2d");
 
-// Captura os elementos que mostram os níveis de frequência.
+// Indicadores de frequência.
 const lowDisplay = document.getElementById("low");
 const midDisplay = document.getElementById("mid");
 const highDisplay = document.getElementById("high");
 
-// Captura o elemento que apresenta a frequência em Hertz (Hz).
+// Frequência de pico.
 const frequencyDisplay = document.getElementById("frequency");
 
+// Elementos do Beat Engine.
+const beatCounter = document.getElementById("beatCounter");
+const beatPulseIndicator = document.getElementById("beatPulseIndicator");
 
-// ======================================================
-// 2. DECLARAÇÃO DAS VARIÁVEIS DO SISTEMA
-// ======================================================
 
-// Variável que armazenará o contexto de processamento de áudio.
-let audioContext;
+/* ======================================================
+   2. VARIÁVEIS GLOBAIS
+   ====================================================== */
 
-// Responsável por analisar as frequências do áudio recebido.
-let analyser;
+// Sistema de áudio.
+let audioContext = null;
+let analyser = null;
+let microphone = null;
+let audioStream = null;
 
-// Representa a fonte de áudio capturada pelo microfone.
-let microphone;
+// Dados de frequência.
+let frequencyData = null;
+let frequencyFloatData = null;
 
-// Armazena o fluxo de áudio capturado pelo navegador.
-let audioStream;
+// Animação.
+let animationId = null;
 
-// Armazena os dados numéricos das frequências analisadas.
-let frequencyData;
-
-// Armazena o identificador da animação do Canvas.
-let animationId;
-
-// Controla se o sistema está funcionando ou não.
-// false = desligado.
-// true = ligado.
+// Estado do sistema.
 let isRunning = false;
 
 
-// ======================================================
-// 3. AJUSTE DO CANVAS
-// ======================================================
+/* ======================================================
+   3. CONFIGURAÇÕES DAS FREQUÊNCIAS
+   ====================================================== */
+
+const FREQUENCY_BANDS = {
+
+    low: {
+        min: 20,
+        max: 250
+    },
+
+    mid: {
+        min: 250,
+        max: 4000
+    },
+
+    high: {
+        min: 4000,
+        max: 12000
+    }
+
+};
+
+// Limites de exibição dos indicadores.
+const MIN_AUDIO_DB = -85;
+const MAX_AUDIO_DB = -35;
+
+
+/* ======================================================
+   4. BEAT ENGINE — VARIÁVEIS
+   ====================================================== */
+
+let beatCount = 0;
+let lastBeatTime = 0;
+
+let previousBassEnergy = 0;
+let bassHistory = [];
+
+let beatPulse = 0;
+
+// Configurações iniciais do detector.
+const BEAT_CONFIG = {
+
+    minInterval: 250,
+    sensitivity: 1.45,
+    historySize: 30,
+    minEnergy: 0.015
+
+};
+
+
+/* ======================================================
+   5. AJUSTE DO CANVAS
+   ====================================================== */
 
 function resizeCanvas() {
 
-    // Obtém as dimensões visuais do Canvas na página.
     const rect = canvas.getBoundingClientRect();
 
-    // Identifica a densidade de pixels da tela.
-    // Isso ajuda a evitar desenhos borrados em telas de alta resolução.
     const dpr = window.devicePixelRatio || 1;
 
-    // Define a largura real do Canvas considerando a densidade da tela.
     canvas.width = rect.width * dpr;
-
-    // Define a altura real do Canvas considerando a densidade da tela.
     canvas.height = rect.height * dpr;
 
-    // Ajusta o sistema de coordenadas para trabalhar com pixels CSS.
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
-// Adiciona um evento que executa resizeCanvas
-// sempre que o tamanho da janela do navegador mudar.
+// Atualiza o Canvas ao redimensionar a janela.
 window.addEventListener("resize", resizeCanvas);
 
-// Executa o ajuste inicialmente, quando a página é carregada.
 resizeCanvas();
 
 
-// ======================================================
-// 4. CÁLCULO DA MÉDIA DAS FREQUÊNCIAS
-// ======================================================
+/* ======================================================
+   6. CÁLCULO DAS FAIXAS DE FREQUÊNCIA
+   ====================================================== */
 
-// Recebe:
-// data = array com os valores das frequências.
-// start = posição inicial da análise.
-// end = posição final da análise.
+function calculateFrequencyBand(data, minHz, maxHz) {
 
-function calculateAverage(data, start, end) {
+    const binWidth =
+        audioContext.sampleRate / analyser.fftSize;
 
-    // Inicializa a variável que acumulará os valores.
-    let total = 0;
+    const start = Math.max(
+        0,
+        Math.floor(minHz / binWidth)
+    );
 
-    // Percorre os elementos do array entre start e end.
+    const end = Math.min(
+        data.length,
+        Math.ceil(maxHz / binWidth)
+    );
+
+    let totalPower = 0;
+    let validBins = 0;
+
     for (let i = start; i < end; i++) {
 
-        // Soma o valor atual ao total acumulado.
-        total += data[i];
+        const decibels = data[i];
+
+        if (!Number.isFinite(decibels)) {
+            continue;
+        }
+
+        // Converte decibéis em amplitude linear.
+        const amplitude = Math.pow(10, decibels / 20);
+
+        totalPower += amplitude * amplitude;
+
+        validBins++;
     }
 
-    // Calcula a média dos valores encontrados.
-    // Se não houver elementos no intervalo, retorna zero.
-    return end > start
-        ? total / (end - start)
-        : 0;
+    if (validBins === 0 || totalPower === 0) {
+        return 0;
+    }
+
+    // Calcula o RMS da faixa.
+    const rms = Math.sqrt(totalPower / validBins);
+
+    const bandDb = 20 * Math.log10(rms);
+
+    // Converte para porcentagem visual.
+    const percentage =
+        ((bandDb - MIN_AUDIO_DB) /
+        (MAX_AUDIO_DB - MIN_AUDIO_DB)) * 100;
+
+    return Math.round(
+        Math.max(0, Math.min(100, percentage))
+    );
 }
 
 
-// ======================================================
-// 5. DESENHO DO VISUALIZADOR DE ÁUDIO
-// ======================================================
+/* ======================================================
+   7. BEAT ENGINE — ANÁLISE DOS GRAVES
+   ====================================================== */
+
+function analyzeBassEnergy() {
+
+    // Obtém os dados de frequência em decibéis.
+    analyser.getFloatFrequencyData(frequencyFloatData);
+
+    const binWidth =
+        audioContext.sampleRate / analyser.fftSize;
+
+    // Faixa utilizada para detectar ataques graves.
+    const start = Math.max(
+        0,
+        Math.floor(40 / binWidth)
+    );
+
+    const end = Math.min(
+        frequencyFloatData.length,
+        Math.ceil(180 / binWidth)
+    );
+
+    let totalPower = 0;
+    let validBins = 0;
+
+    for (let i = start; i < end; i++) {
+
+        const db = frequencyFloatData[i];
+
+        if (!Number.isFinite(db)) {
+            continue;
+        }
+
+        // Converte decibéis em amplitude.
+        const amplitude = Math.pow(10, db / 20);
+
+        totalPower += amplitude * amplitude;
+
+        validBins++;
+    }
+
+    if (validBins === 0) {
+        return 0;
+    }
+
+    return Math.sqrt(totalPower / validBins);
+}
+
+
+/* ======================================================
+   8. BEAT ENGINE — DETECTOR DE BATIDAS
+   ====================================================== */
+
+function detectBeat() {
+
+    const now = performance.now();
+
+    // Analisa a energia atual dos graves.
+    const bassEnergy = analyzeBassEnergy();
+
+    // Calcula a média das amostras anteriores.
+    const averageEnergy = bassHistory.length > 0
+
+        ? bassHistory.reduce(
+            (sum, value) => sum + value,
+            0
+        ) / bassHistory.length
+
+        : 0;
+
+    // Limiar adaptativo.
+    const energyThreshold =
+        averageEnergy * BEAT_CONFIG.sensitivity;
+
+    // Verifica aumento de energia.
+    const energyIncreased =
+        bassEnergy > energyThreshold;
+
+    // Verifica ataque repentino.
+    const suddenAttack =
+        bassEnergy > previousBassEnergy * 1.15;
+
+    // Evita detecções duplicadas.
+    const cooldownPassed =
+        now - lastBeatTime > BEAT_CONFIG.minInterval;
+
+    // Verifica energia mínima.
+    const minimumEnergy =
+        bassEnergy > BEAT_CONFIG.minEnergy;
+
+    // Confirma a detecção.
+    if (
+        energyIncreased &&
+        suddenAttack &&
+        cooldownPassed &&
+        minimumEnergy
+    ) {
+
+        registerBeat(now);
+    }
+
+    // Atualiza energia anterior.
+    previousBassEnergy = bassEnergy;
+
+    // Guarda a amostra atual.
+    bassHistory.push(bassEnergy);
+
+    // Limita o tamanho do histórico.
+    if (bassHistory.length > BEAT_CONFIG.historySize) {
+        bassHistory.shift();
+    }
+}
+
+
+/* ======================================================
+   9. BEAT ENGINE — REGISTRO DA BATIDA
+   ====================================================== */
+
+function registerBeat(now) {
+
+    lastBeatTime = now;
+
+    // Incrementa o contador.
+    beatCount++;
+
+    // Ativa o efeito visual.
+    beatPulse = 1;
+
+    // Atualiza o contador HTML.
+    if (beatCounter) {
+        beatCounter.textContent = beatCount;
+    }
+
+    // Reinicia a animação do indicador.
+    if (beatPulseIndicator) {
+
+        beatPulseIndicator.classList.remove("beat-active");
+
+        void beatPulseIndicator.offsetWidth;
+
+        beatPulseIndicator.classList.add("beat-active");
+    }
+
+    console.log("BATIDA DETECTADA:", beatCount);
+}
+
+
+/* ======================================================
+   10. DESENHO DO VISUALIZADOR
+   ====================================================== */
 
 function drawVisualizer() {
 
-    // Solicita que a função seja executada novamente
-    // no próximo quadro de animação do navegador.
+    if (!isRunning) {
+        return;
+    }
+
+    // Agenda o próximo quadro.
     animationId = requestAnimationFrame(drawVisualizer);
 
-    // Obtém os valores atuais das frequências do áudio.
-    // Os valores variam entre 0 e 255.
+    // Obtém os dados para as barras.
     analyser.getByteFrequencyData(frequencyData);
 
-    // Obtém a largura visual do Canvas.
     const width = canvas.clientWidth;
-
-    // Obtém a altura visual do Canvas.
     const height = canvas.clientHeight;
 
-    // Limpa o desenho anterior para preparar o próximo quadro.
+    // Limpa o quadro anterior.
     ctx.clearRect(0, 0, width, height);
 
-    // Define a quantidade total de barras do visualizador.
     const barCount = 90;
-
-    // Define o espaço entre uma barra e outra.
     const gap = 3;
 
-    // Calcula a largura de cada barra.
     const barWidth = width / barCount - gap;
 
-
-    // --------------------------------------------------
-    // CRIAÇÃO DO GRADIENTE
-    // --------------------------------------------------
-
-    // Cria um gradiente diagonal para colorir as barras.
+    // Cria gradiente.
     const gradient = ctx.createLinearGradient(
-        0, height, width, 0
+        0,
+        height,
+        width,
+        0
     );
 
-    // Define a primeira cor do gradiente.
     gradient.addColorStop(0, "#9333ea");
-
-    // Define a cor intermediária.
     gradient.addColorStop(0.5, "#c084fc");
-
-    // Define a última cor.
     gradient.addColorStop(1, "#22d3ee");
 
-    // Determina que o gradiente será utilizado no preenchimento.
     ctx.fillStyle = gradient;
 
-
-    // --------------------------------------------------
-    // CRIAÇÃO DAS BARRAS
-    // --------------------------------------------------
-
-    // Percorre todas as 90 barras do visualizador.
+    // Desenha as barras.
     for (let i = 0; i < barCount; i++) {
 
-        // Calcula qual posição do array de frequências
-        // será utilizada para representar a barra atual.
         const index = Math.floor(
             i * frequencyData.length / barCount
         );
 
-        // Obtém a intensidade da frequência.
-        // Divide por 255 para transformar o valor em uma escala de 0 a 1.
         const value = frequencyData[index] / 255;
 
-        // Calcula a altura da barra.
-        // Math.max garante que ela tenha pelo menos 3 pixels.
-        const barHeight = Math.max(3, value * height * 0.9);
-
-        // Calcula a posição horizontal da barra.
-        const x = i * (barWidth + gap);
-
-        // Calcula a posição vertical.
-        // Isso centraliza a barra no Canvas.
-        const y = (height - barHeight) / 2;
-
-        // Inicia um novo caminho de desenho.
-        ctx.beginPath();
-
-        // Desenha um retângulo com cantos arredondados.
-        ctx.roundRect(
-            x,         // Posição horizontal.
-            y,         // Posição vertical.
-            barWidth,  // Largura da barra.
-            barHeight, // Altura da barra.
-            4          // Raio dos cantos.
+        const barHeight = Math.max(
+            3,
+            value * height * 0.9
         );
 
-        // Preenche o retângulo com o gradiente definido.
+        const x = i * (barWidth + gap);
+        const y = (height - barHeight) / 2;
+
+        ctx.beginPath();
+
+        ctx.roundRect(
+            x,
+            y,
+            barWidth,
+            barHeight,
+            4
+        );
+
         ctx.fill();
     }
 
-    // Depois de desenhar as barras,
-    // atualiza os indicadores de frequência.
+    // Executa o detector de batidas.
+    detectBeat();
+
+    // Reduz gradualmente o pulso.
+    beatPulse *= 0.90;
+
+    // Atualiza os indicadores.
     updateMetrics();
 }
 
 
-// ======================================================
-// 6. ATUALIZAÇÃO DOS INDICADORES DE FREQUÊNCIA
-// ======================================================
+/* ======================================================
+   11. ATUALIZAÇÃO DOS INDICADORES
+   ====================================================== */
 
 function updateMetrics() {
 
-    // Obtém os dados atuais das frequências.
-    const data = frequencyData;
+    // Obtém o espectro em decibéis.
+    analyser.getFloatFrequencyData(frequencyFloatData);
 
-    // Descobre quantos elementos existem no array.
-    const length = data.length;
-
-
-    // --------------------------------------------------
-    // DIVISÃO DAS FREQUÊNCIAS
-    // --------------------------------------------------
-
-    // Calcula a média dos primeiros 8% dos dados.
-    // Representa a faixa de frequências baixas (LOW).
-    const low = calculateAverage(
-        data,
-        0,
-        Math.floor(length * 0.08)
+    // Calcula os graves.
+    const low = calculateFrequencyBand(
+        frequencyFloatData,
+        FREQUENCY_BANDS.low.min,
+        FREQUENCY_BANDS.low.max
     );
 
-    // Calcula a média entre 8% e 35% dos dados.
-    // Representa a faixa de frequências médias (MID).
-    const mid = calculateAverage(
-        data,
-        Math.floor(length * 0.08),
-        Math.floor(length * 0.35)
+    // Calcula os médios.
+    const mid = calculateFrequencyBand(
+        frequencyFloatData,
+        FREQUENCY_BANDS.mid.min,
+        FREQUENCY_BANDS.mid.max
     );
 
-    // Calcula a média entre 35% e 100% dos dados.
-    // Representa a faixa de frequências altas (HIGH).
-    const high = calculateAverage(
-        data,
-        Math.floor(length * 0.35),
-        length
+    // Calcula os agudos.
+    const high = calculateFrequencyBand(
+        frequencyFloatData,
+        FREQUENCY_BANDS.high.min,
+        FREQUENCY_BANDS.high.max
     );
 
-
-    // --------------------------------------------------
-    // EXIBIÇÃO DOS RESULTADOS NO HTML
-    // --------------------------------------------------
-
-    // Converte o valor LOW para porcentagem e atualiza o HTML.
-    lowDisplay.textContent =
-        Math.round(low / 255 * 100) + "%";
-
-    // Converte o valor MID para porcentagem e atualiza o HTML.
-    midDisplay.textContent =
-        Math.round(mid / 255 * 100) + "%";
-
-    // Converte o valor HIGH para porcentagem e atualiza o HTML.
-    highDisplay.textContent =
-        Math.round(high / 255 * 100) + "%";
+    // Atualiza a interface.
+    lowDisplay.textContent = low + "%";
+    midDisplay.textContent = mid + "%";
+    highDisplay.textContent = high + "%";
 
 
     // --------------------------------------------------
-    // IDENTIFICAÇÃO DA FREQUÊNCIA MAIS INTENSA
+    // FREQUÊNCIA DE PICO
     // --------------------------------------------------
 
-    // Inicialmente considera que a primeira posição
-    // do array possui a maior intensidade.
     let peakIndex = 0;
 
-    // Percorre todas as posições do array.
-    for (let i = 1; i < data.length; i++) {
+    for (let i = 1; i < frequencyData.length; i++) {
 
-        // Verifica se a frequência atual possui
-        // intensidade superior à frequência de pico.
-        if (data[i] > data[peakIndex]) {
-
-            // Atualiza a posição do pico.
+        if (frequencyData[i] > frequencyData[peakIndex]) {
             peakIndex = i;
         }
     }
 
-    // Converte a posição do pico em frequência (Hz).
-    // A fórmula utiliza a taxa de amostragem e o tamanho da FFT.
     const peakFrequency =
         peakIndex * audioContext.sampleRate / analyser.fftSize;
 
-    // Apresenta a frequência encontrada no HTML,
-    // arredondada para o número inteiro mais próximo.
     frequencyDisplay.textContent =
         Math.round(peakFrequency) + " Hz";
 }
 
 
-// ======================================================
-// 7. INICIALIZAÇÃO DO SISTEMA
-// ======================================================
+/* ======================================================
+   12. INICIALIZAÇÃO DO SISTEMA
+   ====================================================== */
 
-// async permite utilizar await dentro da função.
-// Isso é necessário porque o acesso ao microfone é assíncrono.
 async function startSystem() {
 
-    // Desativa o botão temporariamente para evitar
-    // múltiplas solicitações simultâneas.
     startButton.disabled = true;
 
-    // Informa ao usuário que o sistema está solicitando acesso.
-    message.textContent = "Solicitando acesso ao microfone...";
+    message.textContent =
+        "Solicitando acesso ao microfone...";
 
     try {
 
-        // Solicita permissão para utilizar o microfone.
-        // await aguarda a resposta do navegador.
+        // Solicita acesso ao microfone.
         audioStream = await navigator.mediaDevices.getUserMedia({
             audio: true
         });
 
-
-        // --------------------------------------------------
-        // CONFIGURAÇÃO DO PROCESSAMENTO DE ÁUDIO
-        // --------------------------------------------------
-
-        // Cria o contexto responsável pelo processamento do áudio.
+        // Cria o contexto de áudio.
         audioContext = new AudioContext();
 
-        // Verifica se o contexto está suspenso.
         if (audioContext.state === "suspended") {
-
-            // Retoma o processamento do áudio.
             await audioContext.resume();
         }
 
-        // Cria o analisador responsável por identificar as frequências.
+        // Cria o analisador.
         analyser = audioContext.createAnalyser();
 
-        // Define o tamanho da FFT.
-        // Quanto maior, maior a resolução em frequência,
-        // mas também pode aumentar o custo de processamento.
         analyser.fftSize = 2048;
 
-        // Define o nível de suavização das variações do áudio.
-        // Valores maiores deixam a animação mais suave.
-        analyser.smoothingTimeConstant = 0.8;
+        analyser.smoothingTimeConstant = 0.65;
 
+        analyser.minDecibels = -100;
+        analyser.maxDecibels = -30;
 
-        // --------------------------------------------------
-        // CONEXÃO COM O MICROFONE
-        // --------------------------------------------------
-
-        // Transforma o fluxo do microfone em uma fonte de áudio.
+        // Conecta o microfone ao analisador.
         microphone = audioContext.createMediaStreamSource(
             audioStream
         );
 
-        // Conecta o microfone ao analisador.
-        // Isso permite analisar o áudio recebido.
         microphone.connect(analyser);
 
-
-        // --------------------------------------------------
-        // ARMAZENAMENTO DOS DADOS
-        // --------------------------------------------------
-
-        // Cria um array de números inteiros sem sinal de 8 bits.
-        // Esse array armazenará os valores de intensidade das frequências.
+        // Cria os arrays de frequência.
         frequencyData = new Uint8Array(
+            analyser.frequencyBinCount
+        );
+
+        frequencyFloatData = new Float32Array(
             analyser.frequencyBinCount
         );
 
 
         // --------------------------------------------------
-        // ATUALIZAÇÃO DO ESTADO VISUAL
+        // REINICIALIZA O BEAT ENGINE
         // --------------------------------------------------
 
-        // Informa que o sistema está funcionando.
+        beatCount = 0;
+        lastBeatTime = 0;
+
+        previousBassEnergy = 0;
+        bassHistory = [];
+
+        beatPulse = 0;
+
+        if (beatCounter) {
+            beatCounter.textContent = "0";
+        }
+
+
+        // --------------------------------------------------
+        // ATUALIZA A INTERFACE
+        // --------------------------------------------------
+
         isRunning = true;
 
-        // Atualiza o status para ONLINE.
         statusElement.textContent = "ONLINE";
-
-        // Adiciona a classe active ao elemento.
-        // O CSS pode utilizar essa classe para alterar sua aparência.
         statusElement.classList.add("active");
 
-        // Atualiza a mensagem apresentada ao usuário.
-        message.textContent = "SYNTHORA está analisando o áudio.";
+        message.textContent =
+            "SYNTHORA está analisando o áudio.";
 
-        // Altera o texto do botão para indicar que ele pode desligar o sistema.
         startButton.innerHTML = "■ DESLIGAR SISTEMA";
 
-        // Inicia o processo de desenho e atualização do visualizador.
+        // Inicia o visualizador.
         drawVisualizer();
-
 
     } catch (error) {
 
-        // Caso ocorra algum erro, ele será exibido no console.
         console.error("Erro de áudio:", error);
 
-        // Apresenta uma mensagem de erro ao usuário.
         message.textContent =
             "Não foi possível acessar o microfone. Verifique as permissões.";
 
-
-        // --------------------------------------------------
-        // LIMPEZA APÓS UM ERRO
-        // --------------------------------------------------
-
-        // Verifica se existe algum fluxo de áudio.
+        // Encerra o microfone.
         if (audioStream) {
 
-            // Percorre todas as faixas de áudio.
-            audioStream.getTracks().forEach(track => track.stop());
+            audioStream.getTracks().forEach(
+                track => track.stop()
+            );
         }
 
-        // Verifica se o contexto existe e ainda não foi fechado.
+        // Fecha o contexto de áudio.
         if (audioContext && audioContext.state !== "closed") {
-
-            // Encerra o processamento de áudio.
             await audioContext.close();
         }
 
-        // Altera o texto do botão para permitir uma nova tentativa.
-        startButton.innerHTML = "▶ TENTAR NOVAMENTE";
+        // Limpa as referências.
+        audioStream = null;
+        audioContext = null;
+        analyser = null;
+        microphone = null;
 
+        frequencyData = null;
+        frequencyFloatData = null;
+
+        startButton.innerHTML = "▶ TENTAR NOVAMENTE";
 
     } finally {
 
-        // Independentemente do resultado,
-        // reativa o botão após a operação.
         startButton.disabled = false;
     }
 }
 
 
-// ======================================================
-// 8. DESLIGAMENTO DO SISTEMA
-// ======================================================
+/* ======================================================
+   13. DESLIGAMENTO DO SISTEMA
+   ====================================================== */
 
 async function stopSystem() {
 
-    // Interrompe a animação do Canvas.
+    // Interrompe a animação.
     cancelAnimationFrame(animationId);
 
-
-    // --------------------------------------------------
-    // ENCERRAMENTO DO MICROFONE
-    // --------------------------------------------------
-
-    // Verifica se existe um fluxo de áudio.
+    // Desliga as faixas do microfone.
     if (audioStream) {
 
-        // Percorre todas as faixas de áudio e interrompe cada uma.
-        audioStream.getTracks().forEach(track => track.stop());
+        audioStream.getTracks().forEach(
+            track => track.stop()
+        );
+
+        audioStream = null;
     }
 
-
-    // --------------------------------------------------
-    // ENCERRAMENTO DO CONTEXTO DE ÁUDIO
-    // --------------------------------------------------
-
-    // Verifica se o contexto existe e ainda está aberto.
+    // Fecha o contexto.
     if (audioContext && audioContext.state !== "closed") {
-
-        // Fecha o contexto de áudio e libera os recursos.
         await audioContext.close();
     }
 
+    // Limpa as referências.
+    audioContext = null;
+    analyser = null;
+    microphone = null;
 
-    // --------------------------------------------------
-    // RESTAURAÇÃO DO ESTADO DO SISTEMA
-    // --------------------------------------------------
+    frequencyData = null;
+    frequencyFloatData = null;
 
-    // Informa que o sistema foi desligado.
+    // Atualiza o estado.
     isRunning = false;
 
-    // Atualiza o status para OFFLINE.
     statusElement.textContent = "OFFLINE";
-
-    // Remove a classe active do elemento.
     statusElement.classList.remove("active");
 
-    // Restaura a mensagem inicial.
-    message.textContent = "Aguardando entrada de áudio...";
+    message.textContent =
+        "Aguardando entrada de áudio...";
 
-    // Restaura o texto original do botão.
     startButton.innerHTML = "▶ INICIAR SISTEMA";
 
-
-    // --------------------------------------------------
-    // RESET DOS INDICADORES
-    // --------------------------------------------------
-
-    // Zera o indicador de frequências baixas.
+    // Zera os indicadores.
     lowDisplay.textContent = "0%";
-
-    // Zera o indicador de frequências médias.
     midDisplay.textContent = "0%";
-
-    // Zera o indicador de frequências altas.
     highDisplay.textContent = "0%";
 
-    // Zera o indicador de frequência principal.
     frequencyDisplay.textContent = "0 Hz";
 
-    // Limpa todo o conteúdo visual do Canvas.
+    // Reinicia o Beat Engine.
+    beatCount = 0;
+    lastBeatTime = 0;
+
+    previousBassEnergy = 0;
+    bassHistory = [];
+
+    beatPulse = 0;
+
+    if (beatCounter) {
+        beatCounter.textContent = "0";
+    }
+
+    if (beatPulseIndicator) {
+        beatPulseIndicator.classList.remove("beat-active");
+    }
+
+    // Limpa o Canvas.
     ctx.clearRect(
         0,
         0,
@@ -533,22 +669,18 @@ async function stopSystem() {
 }
 
 
-// ======================================================
-// 9. EVENTO DE CLIQUE DO BOTÃO
-// ======================================================
+/* ======================================================
+   14. EVENTO DO BOTÃO PRINCIPAL
+   ====================================================== */
 
-// Adiciona um evento de clique ao botão principal.
 startButton.addEventListener("click", () => {
 
-    // Verifica o estado atual do sistema.
     if (isRunning) {
 
-        // Se estiver ligado, executa a função de desligamento.
         stopSystem();
 
     } else {
 
-        // Se estiver desligado, executa a inicialização.
         startSystem();
     }
 });

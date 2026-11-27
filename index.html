@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#080812">
+    <title>SYNTHORA | Music Intelligence</title>
+    <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+
+        <main class="app">
+        <header class="header">
+            <div class="brand">
+                <span class="brand-icon">S</span>
+                <div>
+                    <h1>SYNTHORA</h1>
+                    <p>MUSIC INTELLIGENCE SYSTEM</p>
+                </div>
+            </div>
+
+            <span class="status" id="status">OFFLINE</span>
+        </header>
+
+        <section class="hero">
+            <span class="eyebrow">Mecanismo de áudio em tempo real</span>
+            <h2>Sinta o som.<br><span>Veja a música.</span></h2>
+            <p>Transformando frequências sonoras em experiências visuais.</p>
+        </section>
+
+        <section class="visualizer">
+            <div class="visualizer-info">
+                <span>AUDIO SPECTRUM</span>
+                <span id="frequency">0 Hz</span>
+            </div>
+
+            <canvas id="visualizer"></canvas>
+
+            <div class="metrics">
+                <div>
+                    <span>LOW</span>
+                    <strong id="low">0%</strong>
+                </div>
+                <div>
+                    <span>MID</span>
+                    <strong id="mid">0%</strong>
+                </div>
+                <div>
+                    <span>HIGH</span>
+                    <strong id="high">0%</strong>
+                </div>
+            </div>
+        </section>
+
+        <section class="controls">
+            <button id="startButton">
+                <span>▶</span> INICIAR SISTEMA
+            </button>
+            <p id="message">Aguardando entrada de áudio...</p>
+        </section>
+
+        <footer>
+            SYNTHORA V1.0 <span>•</span> AUDIO VISUAL ENGINE
+        </footer>
+    </main>
+
+
+    <script src="js/script.js"></script>
+</body>
+</html>

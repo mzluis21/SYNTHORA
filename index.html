@@ -1,70 +1,307 @@
+
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <meta name="theme-color" content="#080812">
+    <meta name="description" content="SYNTHORA - Sistema inteligente de análise e visualização de áudio em tempo real.">
+
     <title>SYNTHORA | Music Intelligence</title>
+
+    <!-- Estilos principais -->
     <link rel="stylesheet" href="css/estilo.css">
+
+    <!-- JavaScript -->
+    <script src="js/script.js" defer></script>
 </head>
+
 <body>
 
-        <main class="app">
+    <main class="app">
+
+        <!-- =================================
+             HEADER / IDENTIDADE DO SISTEMA
+        ================================== -->
+
         <header class="header">
+
             <div class="brand">
-                <span class="brand-icon">S</span>
-                <div>
+
+                <div class="brand-icon">
+                    S
+                </div>
+
+                <div class="brand-info">
                     <h1>SYNTHORA</h1>
                     <p>MUSIC INTELLIGENCE SYSTEM</p>
                 </div>
+
             </div>
 
-            <span class="status" id="status">OFFLINE</span>
+            <div class="system-status">
+
+                <span class="status-indicator"></span>
+
+                <span class="status" id="status">
+                    OFFLINE
+                </span>
+
+            </div>
+
         </header>
 
-        <section class="hero">
-            <span class="eyebrow">Mecanismo de áudio em tempo real</span>
-            <h2>Sinta o som.<br><span>Veja a música.</span></h2>
-            <p>Transformando frequências sonoras em experiências visuais.</p>
-        </section>
 
-        <section class="visualizer">
-            <div class="visualizer-info">
-                <span>AUDIO SPECTRUM</span>
-                <span id="frequency">0 Hz</span>
+        <!-- =================================
+             APRESENTAÇÃO PRINCIPAL
+        ================================== -->
+
+        <section class="hero">
+
+            <div class="hero-content">
+
+                <span class="eyebrow">
+                    REAL-TIME AUDIO PROCESSING
+                </span>
+
+                <h2>
+                    Sinta o som.
+                    <br>
+                    <span>Veja a música.</span>
+                </h2>
+
+                <p>
+                    Transformando frequências sonoras
+                    em experiências visuais.
+                </p>
+
             </div>
 
-            <canvas id="visualizer"></canvas>
+        </section>
+
+
+        <!-- =================================
+             AUDIO ANALYZER
+        ================================== -->
+
+        <section class="analyzer" aria-label="Analisador de áudio">
+
+            <div class="section-header">
+
+                <div>
+                    <span class="section-label">
+                        AUDIO ANALYZER
+                    </span>
+
+                    <h3>Espectro sonoro</h3>
+                </div>
+
+                <div class="frequency-info">
+
+                    <span>PEAK FREQUENCY</span>
+
+                    <strong id="frequency">
+                        0 Hz
+                    </strong>
+
+                </div>
+
+            </div>
+
+
+            <!-- VISUALIZADOR -->
+
+            <div class="visualizer">
+
+                <div class="visualizer-info">
+
+                    <span>AUDIO SPECTRUM</span>
+
+                    <span>LIVE ANALYSIS</span>
+
+                </div>
+
+                <canvas
+                    id="visualizer"
+                    aria-label="Visualização gráfica das frequências sonoras"
+                ></canvas>
+
+            </div>
+
+
+            <!-- FREQUENCY METRICS -->
 
             <div class="metrics">
-                <div>
-                    <span>LOW</span>
-                    <strong id="low">0%</strong>
-                </div>
-                <div>
-                    <span>MID</span>
-                    <strong id="mid">0%</strong>
-                </div>
-                <div>
-                    <span>HIGH</span>
-                    <strong id="high">0%</strong>
-                </div>
+
+                <article class="metric-card">
+
+                    <span class="metric-label">
+                        LOW
+                    </span>
+
+                    <strong id="low">
+                        0%
+                    </strong>
+
+                    <small>20 – 250 Hz</small>
+
+                </article>
+
+
+                <article class="metric-card">
+
+                    <span class="metric-label">
+                        MID
+                    </span>
+
+                    <strong id="mid">
+                        0%
+                    </strong>
+
+                    <small>250 – 4000 Hz</small>
+
+                </article>
+
+
+                <article class="metric-card">
+
+                    <span class="metric-label">
+                        HIGH
+                    </span>
+
+                    <strong id="high">
+                        0%
+                    </strong>
+
+                    <small>4000 – 12000 Hz</small>
+
+                </article>
+
             </div>
+
         </section>
+
+
+        <!-- =================================
+             BEAT ENGINE
+        ================================== -->
+
+        <section class="beat-engine">
+
+            <div class="section-header">
+
+                <div>
+                    <span class="section-label">
+                        RHYTHM DETECTION
+                    </span>
+
+                    <h3>Beat Engine</h3>
+                </div>
+
+                <span class="engine-status">
+                    AUDIO ANALYSIS
+                </span>
+
+            </div>
+
+
+            <div class="beat-content">
+
+                <div class="beat-counter">
+
+                    <span>DETECTED BEATS</span>
+
+                    <strong id="beatCounter">
+                        0
+                    </strong>
+
+                    <small>Batidas identificadas</small>
+
+                </div>
+
+
+                <div
+                    class="beat-pulse"
+                    id="beatPulseIndicator"
+                    aria-label="Indicador visual de batidas"
+                >
+
+                    <span></span>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =================================
+             SYSTEM CONTROLS
+        ================================== -->
 
         <section class="controls">
-            <button id="startButton">
-                <span>▶</span> INICIAR SISTEMA
+
+            <div class="control-content">
+
+                <span class="section-label">
+                    SYSTEM CONTROL
+                </span>
+
+                <h3>Controle de áudio</h3>
+
+                <p>
+                    Inicie a captura para analisar
+                    o áudio em tempo real.
+                </p>
+
+            </div>
+
+
+            <button
+                id="startButton"
+                type="button"
+            >
+
+                <span>▶</span>
+
+                INICIAR SISTEMA
+
             </button>
-            <p id="message">Aguardando entrada de áudio...</p>
+
+
+            <p
+                id="message"
+                role="status"
+                aria-live="polite"
+            >
+                Aguardando entrada de áudio...
+            </p>
+
         </section>
 
-        <footer>
-            SYNTHORA V1.0 <span>•</span> AUDIO VISUAL ENGINE
+
+        <!-- =================================
+             FOOTER
+        ================================== -->
+
+        <footer class="footer">
+
+            <div class="footer-brand">
+                SYNTHORA
+                <span>•</span>
+                MUSIC INTELLIGENCE
+            </div>
+
+            <span class="footer-version">
+                VERSION 2.0
+            </span>
+
         </footer>
+
     </main>
 
-
-    <script src="js/script.js"></script>
 </body>
+
 </html>

@@ -1,7 +1,7 @@
 
 /* ======================================================
-   SYNTHORA — MUSIC INTELLIGENCE SYSTEM
-   STYLE SHEET V1.1
+   SYNTHORA 2.0 — MUSIC INTELLIGENCE SYSTEM
+   PROFESSIONAL INTERFACE
 ====================================================== */
 
 
@@ -13,7 +13,43 @@
 
 
 /* ======================================================
-   2. RESET GLOBAL
+   2. VARIÁVEIS GLOBAIS
+====================================================== */
+
+:root {
+
+    --bg-primary: #080812;
+    --bg-secondary: #11111f;
+    --bg-card: #151525;
+    --bg-card-hover: #1b1b2e;
+
+    --purple: #a855f7;
+    --purple-light: #c084fc;
+
+    --cyan: #22d3ee;
+    --green: #45e6ad;
+    --red: #ff6464;
+
+    --text-primary: #ffffff;
+    --text-secondary: #85859b;
+    --text-muted: #55556d;
+
+    --border: #27273b;
+
+    --gradient: linear-gradient(
+        110deg,
+        #9333ea,
+        #0891b2
+    );
+
+    --radius: 16px;
+
+    --transition: .25s ease;
+}
+
+
+/* ======================================================
+   3. RESET GLOBAL
 ====================================================== */
 
 * {
@@ -22,129 +58,264 @@
     box-sizing: border-box;
 }
 
-
-/* ======================================================
-   3. CONFIGURAÇÕES GERAIS
-====================================================== */
+html {
+    scroll-behavior: smooth;
+}
 
 body {
+
     min-height: 100vh;
-    background: #080812;
-    color: #fff;
+
+    background:
+        radial-gradient(
+            ellipse at 50% 0%,
+            #17112d 0%,
+            transparent 45%
+        ),
+        var(--bg-primary);
+
+    color: var(--text-primary);
 
     font-family: 'Inter', sans-serif;
 
     display: grid;
     place-items: center;
 
-    padding: 25px;
-}
+    padding: 35px 20px;
 
-.app {
-    width: 100%;
-    max-width: 900px;
+    overflow-x: hidden;
+
 }
 
 
 /* ======================================================
-   4. HEADER
+   4. APLICAÇÃO PRINCIPAL
+====================================================== */
+
+.app {
+
+    width: 100%;
+    max-width: 950px;
+
+    margin: auto;
+
+    animation: appEntrance .8s ease both;
+
+}
+
+@keyframes appEntrance {
+
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+}
+
+
+/* ======================================================
+   5. HEADER
 ====================================================== */
 
 .header {
+
     display: flex;
+
     align-items: center;
     justify-content: space-between;
+
+    padding-bottom: 25px;
+
+    border-bottom: 1px solid #ffffff0d;
+
 }
 
 .brand {
+
     display: flex;
+
     align-items: center;
-    gap: 12px;
+
+    gap: 13px;
+
 }
 
 .brand-icon {
-    width: 43px;
-    height: 43px;
+
+    width: 48px;
+    height: 48px;
 
     display: grid;
     place-items: center;
 
     background: linear-gradient(
         135deg,
-        #a855f7,
-        #06b6d4
+        var(--purple),
+        var(--cyan)
     );
 
-    border-radius: 12px;
+    border-radius: 13px;
 
     font-weight: 800;
-    font-size: 23px;
+    font-size: 25px;
+
+    box-shadow:
+        0 0 25px #a855f733;
+
 }
 
 .brand h1 {
+
     font-size: 17px;
+
     letter-spacing: 3px;
+
+    font-weight: 800;
+
 }
 
 .brand p {
-    color: #77778e;
+
+    color: var(--text-secondary);
+
     font-size: 9px;
 
-    margin-top: 4px;
+    margin-top: 5px;
 
-    letter-spacing: 1px;
+    letter-spacing: 1.5px;
+
 }
 
 
 /* ======================================================
-   5. STATUS DO SISTEMA
+   6. STATUS DO SISTEMA
 ====================================================== */
 
+.system-status {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 9px;
+
+    padding: 9px 13px;
+
+    background: #ff64640c;
+
+    border: 1px solid #ff646433;
+
+    border-radius: 30px;
+
+}
+
+.status-indicator {
+
+    width: 7px;
+    height: 7px;
+
+    background: var(--red);
+
+    border-radius: 50%;
+
+    box-shadow: 0 0 10px #ff646477;
+
+}
+
 .status {
-    color: #ff6464;
 
-    border: 1px solid #ff646455;
-
-    padding: 8px 13px;
-
-    border-radius: 20px;
+    color: var(--red);
 
     font-size: 10px;
+
+    font-weight: 700;
+
     letter-spacing: 1px;
+
+}
+
+.system-status:has(.status.active) {
+
+    background: #45e6ad0c;
+
+    border-color: #45e6ad44;
+
+}
+
+.system-status:has(.status.active) .status-indicator {
+
+    background: var(--green);
+
+    box-shadow: 0 0 12px #45e6ad;
+
+    animation: statusPulse 1.5s infinite;
+
 }
 
 .status.active {
-    color: #45e6ad;
-    border-color: #45e6ad66;
+
+    color: var(--green);
+
+}
+
+@keyframes statusPulse {
+
+    50% {
+        opacity: .4;
+    }
+
 }
 
 
 /* ======================================================
-   6. HERO SECTION
+   7. HERO SECTION
 ====================================================== */
 
 .hero {
-    margin: 85px 0 45px;
+
+    margin: 85px 0 50px;
+
+}
+
+.hero-content {
+
+    max-width: 700px;
+
 }
 
 .eyebrow {
-    color: #a855f7;
 
-    font-size: 11px;
+    color: var(--purple-light);
+
+    font-size: 10px;
+
+    font-weight: 700;
+
     letter-spacing: 3px;
+
 }
 
 .hero h2 {
-    font-size: clamp(38px, 7vw, 65px);
+
+    font-size: clamp(40px, 7vw, 72px);
 
     line-height: 1.08;
 
-    margin: 17px 0;
+    margin: 20px 0;
 
-    letter-spacing: -3px;
+    letter-spacing: -3.5px;
+
+    font-weight: 800;
+
 }
 
 .hero h2 span {
+
     background: linear-gradient(
         90deg,
         #b45cff,
@@ -152,442 +323,1007 @@ body {
     );
 
     color: transparent;
+
     background-clip: text;
+    -webkit-background-clip: text;
+
 }
 
 .hero p {
-    color: #85859b;
+
+    color: var(--text-secondary);
 
     font-size: 14px;
-    line-height: 1.6;
+
+    line-height: 1.8;
+
 }
 
 
 /* ======================================================
-   7. AUDIO VISUALIZER
+   8. SEÇÕES E CABEÇALHOS
+====================================================== */
+
+.section-header {
+
+    display: flex;
+
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 20px;
+
+    margin-bottom: 24px;
+
+}
+
+.section-header h3 {
+
+    font-size: 17px;
+
+    font-weight: 700;
+
+    margin-top: 7px;
+
+}
+
+.section-label {
+
+    color: var(--purple-light);
+
+    font-size: 9px;
+
+    font-weight: 700;
+
+    letter-spacing: 2px;
+
+}
+
+
+/* ======================================================
+   9. AUDIO ANALYZER
+====================================================== */
+
+.analyzer {
+
+    background: var(--bg-secondary);
+
+    border: 1px solid var(--border);
+
+    border-radius: var(--radius);
+
+    padding: 25px;
+
+    transition: var(--transition);
+
+}
+
+.analyzer:hover {
+
+    border-color: #a855f744;
+
+    box-shadow: 0 15px 45px #00000022;
+
+}
+
+.frequency-info {
+
+    display: flex;
+
+    flex-direction: column;
+
+    align-items: flex-end;
+
+    gap: 6px;
+
+}
+
+.frequency-info span {
+
+    color: var(--text-secondary);
+
+    font-size: 9px;
+
+    letter-spacing: 1px;
+
+}
+
+.frequency-info strong {
+
+    color: var(--purple-light);
+
+    font-size: 19px;
+
+    font-weight: 700;
+
+    font-variant-numeric: tabular-nums;
+
+}
+
+
+/* ======================================================
+   10. VISUALIZER
 ====================================================== */
 
 .visualizer {
-    background: #11111f;
 
-    border: 1px solid #27273b;
+    background:
+        radial-gradient(
+            ellipse at center,
+            #1d1635 0%,
+            #11111f 75%
+        );
 
-    border-radius: 18px;
+    border: 1px solid #ffffff0b;
 
-    padding: 24px;
+    border-radius: 12px;
+
+    padding: 20px;
+
+    overflow: hidden;
+
 }
 
 .visualizer-info {
+
     display: flex;
+
+    align-items: center;
     justify-content: space-between;
 
-    color: #9696ac;
+    color: var(--text-secondary);
 
-    font-size: 10px;
-    letter-spacing: 1px;
+    font-size: 9px;
+
+    font-weight: 600;
+
+    letter-spacing: 1.5px;
+
 }
 
-#frequency {
-    color: #b45cff;
+.visualizer-info span:last-child {
+
+    color: var(--cyan);
+
 }
 
 
 /* ======================================================
-   8. CANVAS
+   11. CANVAS
 ====================================================== */
 
 canvas {
+
     display: block;
 
     width: 100%;
+
     height: 240px;
 
     margin: 20px 0;
+
 }
 
 
 /* ======================================================
-   9. FREQUENCY METRICS
+   12. FREQUENCY METRICS
 ====================================================== */
 
 .metrics {
+
     display: grid;
 
     grid-template-columns: repeat(3, 1fr);
 
-    gap: 12px;
+    gap: 13px;
+
+    margin-top: 17px;
+
 }
 
+.metric-card,
 .metrics div {
-    background: #191929;
 
-    border-radius: 10px;
+    background: var(--bg-card);
 
-    padding: 15px;
+    border: 1px solid #ffffff08;
+
+    border-radius: 12px;
+
+    padding: 18px;
+
+    transition: var(--transition);
+
+}
+
+.metric-card:hover,
+.metrics div:hover {
+
+    background: var(--bg-card-hover);
+
+    border-color: #a855f744;
+
+    transform: translateY(-3px);
+
 }
 
 .metrics span {
+
     display: block;
 
-    color: #85859b;
+    color: var(--text-secondary);
 
     font-size: 10px;
 
-    margin-bottom: 7px;
+    font-weight: 700;
+
+    letter-spacing: 1.5px;
+
+    margin-bottom: 9px;
+
 }
 
 .metrics strong {
-    font-size: 20px;
+
+    display: block;
+
+    color: var(--text-primary);
+
+    font-size: 23px;
+
+    font-weight: 800;
+
+    font-variant-numeric: tabular-nums;
+
+}
+
+.metric-card small {
+
+    display: block;
+
+    color: var(--text-muted);
+
+    font-size: 10px;
+
+    margin-top: 8px;
+
 }
 
 
 /* ======================================================
-   10. BEAT ENGINE
+   13. BEAT ENGINE
 ====================================================== */
 
 .beat-engine {
-    background: #11111f;
 
-    border: 1px solid #27273b;
+    background: var(--bg-secondary);
 
-    border-radius: 18px;
+    border: 1px solid var(--border);
 
-    padding: 24px;
+    border-radius: var(--radius);
+
+    padding: 25px;
 
     margin-top: 20px;
 
     overflow: hidden;
 
     position: relative;
+
+    transition: var(--transition);
+
+}
+
+.beat-engine:hover {
+
+    border-color: #a855f744;
+
 }
 
 
-/* Cabeçalho do Beat Engine */
+/* Cabeçalho */
 
-.beat-header {
-    display: flex;
+.engine-status {
 
-    align-items: center;
-    justify-content: space-between;
+    color: var(--green);
 
-    gap: 15px;
-}
+    background: #45e6ad0c;
 
-.beat-header h3 {
-    font-size: 17px;
-
-    letter-spacing: 2px;
-
-    margin-top: 8px;
-}
-
-.beat-status {
-    color: #45e6ad;
-
-    border: 1px solid #45e6ad44;
-
-    background: #45e6ad0a;
-
-    padding: 7px 10px;
+    border: 1px solid #45e6ad33;
 
     border-radius: 20px;
 
+    padding: 8px 11px;
+
     font-size: 9px;
-
-    letter-spacing: 1px;
-}
-
-
-/* Conteúdo principal */
-
-.beat-content {
-    display: flex;
-
-    align-items: center;
-    justify-content: space-between;
-
-    padding: 30px 15px;
-
-    gap: 20px;
-}
-
-
-/* Contador de batidas */
-
-.beat-info {
-    display: flex;
-
-    flex-direction: column;
-
-    gap: 8px;
-}
-
-.beat-info span {
-    color: #85859b;
-
-    font-size: 10px;
-
-    letter-spacing: 2px;
-}
-
-.beat-info strong {
-    color: #c084fc;
-
-    font-size: 48px;
-
-    font-weight: 800;
-
-    line-height: 1;
-    font-variant-numeric: tabular-nums;
-}
-
-.beat-info small {
-    color: #77778e;
-
-    font-size: 11px;
-}
-
-
-/* ======================================================
-   11. BEAT PULSE
-====================================================== */
-
-.beat-visual {
-    display: grid;
-    place-items: center;
-
-    width: 110px;
-    height: 110px;
-
-    background: #191929;
-
-    border-radius: 50%;
-}
-
-.beat-pulse {
-    width: 70px;
-    height: 70px;
-
-    border: 2px solid #a855f7;
-
-    border-radius: 50%;
-
-    display: flex;
-
-    align-items: center;
-    justify-content: center;
-
-    color: #c084fc;
-
-    font-size: 11px;
-
-    font-weight: 800;
-
-    letter-spacing: 2px;
-
-    box-shadow: 0 0 15px #a855f722;
-
-    transition: transform 0.1s;
-}
-
-
-/* Animação ativada pelo JavaScript */
-
-.beat-pulse.beat-active {
-    animation: beatAnimation 0.25s ease-out;
-}
-
-
-/* Efeito de batida */
-
-@keyframes beatAnimation {
-
-    0% {
-        transform: scale(1);
-
-        box-shadow:
-            0 0 0 rgba(168, 85, 247, 0);
-    }
-
-    50% {
-        transform: scale(1.35);
-
-        background: #a855f733;
-
-        box-shadow:
-            0 0 30px rgba(168, 85, 247, 0.8);
-    }
-
-    100% {
-        transform: scale(1);
-
-        background: transparent;
-
-        box-shadow:
-            0 0 0 rgba(168, 85, 247, 0);
-    }
-
-}
-
-
-/* Descrição do detector */
-
-.beat-description {
-    color: #77778e;
-
-    font-size: 11px;
-
-    line-height: 1.6;
-
-    border-top: 1px solid #27273b;
-
-    padding-top: 15px;
-}
-
-
-/* ======================================================
-   12. CONTROLES
-====================================================== */
-
-.controls {
-    text-align: center;
-
-    margin: 30px 0;
-}
-
-button {
-    background: linear-gradient(
-        100deg,
-        #9333ea,
-        #0891b2
-    );
-
-    color: white;
-
-    border: 0;
-
-    border-radius: 10px;
-
-    padding: 16px 28px;
 
     font-weight: 700;
 
     letter-spacing: 1px;
 
-    cursor: pointer;
-
-    transition: .2s;
-}
-
-button:hover {
-    transform: translateY(-2px);
-
-    filter: brightness(1.15);
-}
-
-button:disabled {
-    opacity: .6;
-
-    cursor: wait;
-}
-
-#message {
-    color: #85859b;
-
-    font-size: 12px;
-
-    margin-top: 15px;
 }
 
 
-/* ======================================================
-   13. FOOTER
-====================================================== */
+/* Conteúdo */
 
-footer {
-    text-align: center;
+.beat-content {
 
-    color: #55556d;
+    display: flex;
+
+    align-items: center;
+    justify-content: space-between;
+
+    padding: 25px 10px;
+
+    gap: 20px;
+
+}
+
+.beat-counter {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 9px;
+
+}
+
+.beat-counter span {
+
+    color: var(--text-secondary);
 
     font-size: 10px;
 
     letter-spacing: 2px;
+
 }
 
-footer span {
-    color: #a855f7;
+.beat-counter strong {
+
+    color: var(--purple-light);
+
+    font-size: 54px;
+
+    font-weight: 800;
+
+    line-height: 1;
+
+    font-variant-numeric: tabular-nums;
+
+}
+
+.beat-counter small {
+
+    color: var(--text-muted);
+
+    font-size: 11px;
+
 }
 
 
 /* ======================================================
-   14. RESPONSIVIDADE
+   14. BEAT PULSE
+====================================================== */
+
+.beat-pulse {
+
+    width: 100px;
+    height: 100px;
+
+    border: 2px solid var(--purple);
+
+    border-radius: 50%;
+
+    display: grid;
+    place-items: center;
+
+    background: #a855f70a;
+
+    box-shadow:
+        0 0 20px #a855f722,
+        inset 0 0 20px #a855f711;
+
+    transition: transform .1s;
+
+}
+
+.beat-pulse span {
+
+    width: 14px;
+    height: 14px;
+
+    background: var(--purple-light);
+
+    border-radius: 50%;
+
+    box-shadow: 0 0 20px var(--purple);
+
+}
+
+
+/* Animação do JavaScript */
+
+.beat-pulse.beat-active {
+
+    animation: beatAnimation .25s ease-out;
+
+}
+
+@keyframes beatAnimation {
+
+    0% {
+
+        transform: scale(1);
+
+        box-shadow:
+            0 0 0 #a855f700;
+
+    }
+
+    50% {
+
+        transform: scale(1.3);
+
+        background: #a855f744;
+
+        box-shadow:
+            0 0 35px #a855f7aa,
+            inset 0 0 20px #c084fc66;
+
+    }
+
+    100% {
+
+        transform: scale(1);
+
+        background: #a855f70a;
+
+        box-shadow:
+            0 0 20px #a855f722,
+            inset 0 0 20px #a855f711;
+
+    }
+
+}
+
+
+/* ======================================================
+   15. CONTROLES DO SISTEMA
+====================================================== */
+
+.controls {
+
+    text-align: center;
+
+    background: #11111f88;
+
+    border: 1px solid #27273b;
+
+    border-radius: var(--radius);
+
+    padding: 30px;
+
+    margin: 25px 0;
+
+}
+
+.control-content {
+
+    margin-bottom: 23px;
+
+}
+
+.control-content h3 {
+
+    font-size: 19px;
+
+    margin: 9px 0;
+
+}
+
+.control-content p {
+
+    color: var(--text-secondary);
+
+    font-size: 12px;
+
+    line-height: 1.7;
+
+}
+
+
+/* Botão */
+
+button {
+
+    display: inline-flex;
+
+    align-items: center;
+    justify-content: center;
+
+    gap: 10px;
+
+    background: var(--gradient);
+
+    color: white;
+
+    border: none;
+
+    border-radius: 10px;
+
+    padding: 16px 30px;
+
+    font-family: inherit;
+
+    font-size: 11px;
+
+    font-weight: 800;
+
+    letter-spacing: 1.5px;
+
+    cursor: pointer;
+
+    transition: var(--transition);
+
+    box-shadow:
+        0 7px 25px #9333ea33;
+
+}
+
+button:hover {
+
+    transform: translateY(-3px);
+
+    filter: brightness(1.15);
+
+    box-shadow:
+        0 10px 30px #9333ea55;
+
+}
+
+button:active {
+
+    transform: scale(.98);
+
+}
+
+button:disabled {
+
+    opacity: .55;
+
+    cursor: wait;
+
+    transform: none;
+
+    filter: none;
+
+}
+
+button:focus-visible {
+
+    outline: 2px solid var(--cyan);
+
+    outline-offset: 4px;
+
+}
+
+button span {
+
+    font-size: 14px;
+
+}
+
+
+/* Mensagem */
+
+#message {
+
+    color: var(--text-secondary);
+
+    font-size: 11px;
+
+    margin-top: 17px;
+
+    line-height: 1.6;
+
+}
+
+
+/* ======================================================
+   16. FOOTER
+====================================================== */
+
+.footer {
+
+    display: flex;
+
+    align-items: center;
+    justify-content: space-between;
+
+    padding-top: 20px;
+
+    border-top: 1px solid #ffffff0d;
+
+    color: var(--text-muted);
+
+    font-size: 9px;
+
+    letter-spacing: 1.5px;
+
+}
+
+.footer-brand {
+
+    font-weight: 700;
+
+}
+
+.footer-brand span {
+
+    color: var(--purple);
+
+    margin: 0 5px;
+
+}
+
+.footer-version {
+
+    color: var(--purple-light);
+
+    font-size: 9px;
+
+}
+
+
+/* ======================================================
+   17. ANIMAÇÕES DE INTERFACE
+====================================================== */
+
+@media (prefers-reduced-motion: no-preference) {
+
+    .metric-card,
+    .beat-engine,
+    .analyzer,
+    button {
+
+        will-change: transform;
+
+    }
+
+}
+
+
+/* ======================================================
+   18. RESPONSIVIDADE — TABLETS
+====================================================== */
+
+@media (max-width: 768px) {
+
+    body {
+
+        padding: 25px 18px;
+
+    }
+
+    .hero {
+
+        margin: 65px 0 40px;
+
+    }
+
+    .hero h2 {
+
+        font-size: clamp(40px, 8vw, 60px);
+
+    }
+
+    .analyzer,
+    .beat-engine {
+
+        padding: 20px;
+
+    }
+
+}
+
+
+/* ======================================================
+   19. RESPONSIVIDADE — SMARTPHONES
 ====================================================== */
 
 @media (max-width: 500px) {
 
     body {
-        padding: 18px;
+
+        padding: 20px 14px;
+
+    }
+
+    .header {
+
+        padding-bottom: 18px;
+
+    }
+
+    .brand {
+
+        gap: 9px;
+
+    }
+
+    .brand-icon {
+
+        width: 40px;
+        height: 40px;
+
+        font-size: 21px;
+
+    }
+
+    .brand h1 {
+
+        font-size: 14px;
+
+        letter-spacing: 2px;
+
+    }
+
+    .brand p {
+
+        font-size: 7px;
+
+        letter-spacing: 1px;
+
+    }
+
+    .system-status {
+
+        padding: 7px 9px;
+
+        gap: 6px;
+
+    }
+
+    .status {
+
+        font-size: 8px;
+
     }
 
     .hero {
-        margin-top: 60px;
+
+        margin: 60px 0 35px;
+
+    }
+
+    .eyebrow {
+
+        font-size: 9px;
+
+        letter-spacing: 2px;
+
     }
 
     .hero h2 {
+
+        font-size: clamp(38px, 10vw, 48px);
+
         letter-spacing: -2px;
+
+        margin: 16px 0;
+
+    }
+
+    .hero p {
+
+        font-size: 12px;
+
+    }
+
+    .section-header {
+
+        gap: 10px;
+
+    }
+
+    .section-header h3 {
+
+        font-size: 15px;
+
+    }
+
+    .section-label {
+
+        font-size: 8px;
+
+    }
+
+    .frequency-info span {
+
+        font-size: 7px;
+
+    }
+
+    .frequency-info strong {
+
+        font-size: 16px;
+
+    }
+
+    .analyzer {
+
+        padding: 15px;
+
     }
 
     .visualizer {
-        padding: 15px;
+
+        padding: 14px;
+
     }
 
     canvas {
+
         height: 180px;
+
+        margin: 15px 0;
+
+    }
+
+    .visualizer-info {
+
+        font-size: 8px;
+
     }
 
     .metrics {
-        gap: 8px;
+
+        gap: 7px;
+
     }
 
+    .metric-card,
     .metrics div {
-        padding: 12px;
+
+        padding: 12px 9px;
+
+    }
+
+    .metrics span {
+
+        font-size: 8px;
+
+        letter-spacing: 1px;
+
     }
 
     .metrics strong {
+
         font-size: 18px;
+
+    }
+
+    .metric-card small {
+
+        font-size: 8px;
+
     }
 
     .beat-engine {
-        padding: 18px;
+
+        padding: 17px;
+
     }
 
-    .beat-header {
-        align-items: flex-start;
-        flex-direction: column;
+    .engine-status {
+
+        font-size: 7px;
+
+        padding: 7px 9px;
+
     }
 
     .beat-content {
-        padding: 25px 5px;
+
+        padding: 22px 5px;
+
     }
 
-    .beat-info strong {
-        font-size: 40px;
-    }
+    .beat-counter strong {
 
-    .beat-visual {
-        width: 90px;
-        height: 90px;
+        font-size: 43px;
+
     }
 
     .beat-pulse {
-        width: 60px;
-        height: 60px;
+
+        width: 80px;
+        height: 80px;
+
+    }
+
+    .controls {
+
+        padding: 23px 17px;
+
+    }
+
+    .control-content h3 {
+
+        font-size: 17px;
+
     }
 
     button {
+
         width: 100%;
+
+        padding: 16px 12px;
+
+        font-size: 10px;
+
+    }
+
+    .footer {
+
+        font-size: 7px;
+
+        letter-spacing: 1px;
+
     }
 
 }
 
 
+/* ======================================================
+   20. TELAS MUITO PEQUENAS
+====================================================== */
+
+@media (max-width: 350px) {
+
+    body {
+
+        padding: 15px 10px;
+
+    }
+
+    .brand p {
+
+        font-size: 6px;
+
+    }
+
+    .hero h2 {
+
+        font-size: 36px;
+
+    }
+
+    .beat-counter strong {
+
+        font-size: 37px;
+
+    }
+
+    .beat-pulse {
+
+        width: 68px;
+        height: 68px;
+
+    }
+
+    .metrics {
+
+        gap: 5px;
+
+    }
+
+    .metric-card,
+    .metrics div {
+
+        padding: 10px 7px;
+
+    }
+
+}

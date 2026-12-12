@@ -1,61 +1,108 @@
 
-/* ======================================================
-   SYNTHORA — AUDIO ANALYZER + BEAT ENGINE
-   ====================================================== */
+/* ==========================================================
+   SYNTHORA — MUSIC INTELLIGENCE SYSTEM
+   Audio Analyzer • Spectrum • Beat Engine • BPM Detector
+   ========================================================== */
 
+"use strict";
 
-/* ======================================================
-   1. CAPTURA DOS ELEMENTOS HTML
-   ====================================================== */
+/* ==========================================================
+   1. ELEMENTOS DA INTERFACE
+   ========================================================== */
 
 const startButton = document.getElementById("startButton");
-
 const statusElement = document.getElementById("status");
-const message = document.getElementById("message");
+const messageElement = document.getElementById("message");
 
 const canvas = document.getElementById("visualizer");
-const ctx = canvas.getContext("2d");
+const ctx = canvas?.getContext("2d");
 
-// Indicadores de frequência.
 const lowDisplay = document.getElementById("low");
 const midDisplay = document.getElementById("mid");
 const highDisplay = document.getElementById("high");
-
-// Frequência de pico.
 const frequencyDisplay = document.getElementById("frequency");
 
-// Elementos do Beat Engine.
 const beatCounter = document.getElementById("beatCounter");
 const beatPulseIndicator = document.getElementById("beatPulseIndicator");
 
+/* ==========================================================
+   2. EXIBIÇÃO DO BPM
+   ========================================================== */
 
-/* ======================================================
-   2. VARIÁVEIS GLOBAIS
-   ====================================================== */
+let bpmDisplay = document.getElementById("bpm");
 
-// Sistema de áudio.
+function createBpmDisplay() {
+    if (bpmDisplay) return;
+
+    const reference = beatCounter?.closest(".beat-content")
+        || beatCounter?.parentElement
+        || beatPulseIndicator?.parentElement;
+
+    if (!reference) return;
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "synthora-bpm";
+
+    wrapper.style.cssText = `
+        display:flex;
+        align-items:center;
+        gap:10px;
+        margin-top:12px;
+        font-family:inherit;
+    `;
+
+    const label = document.createElement("span");
+    label.textContent = "BPM";
+
+    label.style.cssText = `
+        color:#a1a1aa;
+        font-size:12px;
+        letter-spacing:2px;
+        font-weight:700;
+    `;
+
+    bpmDisplay = document.createElement("strong");
+    bpmDisplay.id = "bpm";
+    bpmDisplay.textContent = "--";
+
+    bpmDisplay.style.cssText = `
+        color:#22d3ee;
+        font-size:24px;
+        font-weight:800;
+        font-variant-numeric:tabular-nums;
+    `;
+
+    wrapper.append(label, bpmDisplay);
+    reference.appendChild(wrapper);
+}
+
+createBpmDisplay();
+
+/* ==========================================================
+   3. ESTADO DO SISTEMA
+   ========================================================== */
+
 let audioContext = null;
 let analyser = null;
 let microphone = null;
 let audioStream = null;
 
-// Dados de frequência.
 let frequencyData = null;
 let frequencyFloatData = null;
 
-// Animação.
 let animationId = null;
 
-// Estado do sistema.
 let isRunning = false;
+let isStarting = false;
 
+/* ==========================================================
+   4. CONFIGURAÇÕES DE ANÁLISE
+   ========================================================== */
 
-/* ======================================================
-   3. CONFIGURAÇÕES DAS FREQUÊNCIAS
-   ====================================================== */
+const FFT_SIZE = 4096;
+const SMOOTHING = 0.72;
 
 const FREQUENCY_BANDS = {
-
     low: {
         min: 20,
         max: 250
@@ -70,76 +117,155 @@ const FREQUENCY_BANDS = {
         min: 4000,
         max: 12000
     }
-
 };
 
-// Limites de exibição dos indicadores.
 const MIN_AUDIO_DB = -85;
 const MAX_AUDIO_DB = -35;
 
-
-/* ======================================================
-   4. BEAT ENGINE — VARIÁVEIS
-   ====================================================== */
+/* ==========================================================
+   5. BEAT ENGINE E BPM
+   ========================================================== */
 
 let beatCount = 0;
 let lastBeatTime = 0;
-
 let previousBassEnergy = 0;
-let bassHistory = [];
 
+let bassHistory = [];
+let beatIntervals = [];
+
+let currentBpm = null;
 let beatPulse = 0;
 
-// Configurações iniciais do detector.
 const BEAT_CONFIG = {
+    minInterval: 230,
+    maxInterval: 1500,
 
-    minInterval: 250,
-    sensitivity: 1.45,
-    historySize: 30,
-    minEnergy: 0.015
+    sensitivity: 1.32,
 
+    historySize: 45,
+
+    minEnergy: 0.0008,
+
+    bpmMin: 50,
+    bpmMax: 200,
+
+    intervalHistorySize: 9
 };
 
+/* ==========================================================
+   6. FUNÇÕES UTILITÁRIAS
+   ========================================================== */
 
-/* ======================================================
-   5. AJUSTE DO CANVAS
-   ====================================================== */
+function setMessage(text) {
+    if (messageElement) {
+        messageElement.textContent = text;
+    }
+}
+
+function setStatus(text, active) {
+    if (!statusElement) return;
+
+    statusElement.textContent = text;
+
+    statusElement.classList.toggle(
+        "active",
+        Boolean(active)
+    );
+}
+
+function resetAudioMetrics() {
+    if (lowDisplay) lowDisplay.textContent = "0%";
+    if (midDisplay) midDisplay.textContent = "0%";
+    if (highDisplay) highDisplay.textContent = "0%";
+
+    if (frequencyDisplay) {
+        frequencyDisplay.textContent = "0 Hz";
+    }
+}
+
+function resetBeatEngine() {
+    beatCount = 0;
+    lastBeatTime = 0;
+
+    previousBassEnergy = 0;
+
+    bassHistory = [];
+    beatIntervals = [];
+
+    currentBpm = null;
+    beatPulse = 0;
+
+    if (beatCounter) {
+        beatCounter.textContent = "0";
+    }
+
+    if (bpmDisplay) {
+        bpmDisplay.textContent = "--";
+    }
+
+    beatPulseIndicator?.classList.remove("beat-active");
+}
+
+/* ==========================================================
+   7. DIMENSIONAMENTO DO CANVAS
+   ========================================================== */
 
 function resizeCanvas() {
+    if (!canvas || !ctx) return;
 
     const rect = canvas.getBoundingClientRect();
 
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = Math.max(
+        1,
+        window.devicePixelRatio || 1
+    );
 
-    canvas.width = rect.width * dpr;
-    canvas.height = rect.height * dpr;
+    if (!rect.width || !rect.height) return;
+
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
-// Atualiza o Canvas ao redimensionar a janela.
 window.addEventListener("resize", resizeCanvas);
 
 resizeCanvas();
 
+/* ==========================================================
+   8. CONVERSÃO DE FREQUÊNCIA PARA ÍNDICE FFT
+   ========================================================== */
 
-/* ======================================================
-   6. CÁLCULO DAS FAIXAS DE FREQUÊNCIA
-   ====================================================== */
-
-function calculateFrequencyBand(data, minHz, maxHz) {
+function frequencyToBin(frequency) {
+    if (!audioContext || !analyser) return 0;
 
     const binWidth =
         audioContext.sampleRate / analyser.fftSize;
 
+    return Math.floor(frequency / binWidth);
+}
+
+/* ==========================================================
+   9. ANÁLISE DAS FAIXAS DE FREQUÊNCIA
+   ========================================================== */
+
+function calculateFrequencyBand(data, minHz, maxHz) {
+    if (!data || !audioContext || !analyser) {
+        return 0;
+    }
+
     const start = Math.max(
         0,
-        Math.floor(minHz / binWidth)
+        frequencyToBin(minHz)
     );
 
     const end = Math.min(
         data.length,
-        Math.ceil(maxHz / binWidth)
+        Math.ceil(
+            maxHz / (
+                audioContext.sampleRate / analyser.fftSize
+            )
+        )
     );
 
     let totalPower = 0;
@@ -147,32 +273,33 @@ function calculateFrequencyBand(data, minHz, maxHz) {
 
     for (let i = start; i < end; i++) {
 
-        const decibels = data[i];
+        const db = data[i];
 
-        if (!Number.isFinite(decibels)) {
+        if (!Number.isFinite(db) || db <= -100) {
             continue;
         }
 
-        // Converte decibéis em amplitude linear.
-        const amplitude = Math.pow(10, decibels / 20);
+        const amplitude = Math.pow(10, db / 20);
 
         totalPower += amplitude * amplitude;
 
         validBins++;
     }
 
-    if (validBins === 0 || totalPower === 0) {
+    if (!validBins || totalPower <= 0) {
         return 0;
     }
 
-    // Calcula o RMS da faixa.
-    const rms = Math.sqrt(totalPower / validBins);
+    const rms = Math.sqrt(
+        totalPower / validBins
+    );
 
-    const bandDb = 20 * Math.log10(rms);
+    const dbValue = 20 * Math.log10(
+        Math.max(rms, 1e-8)
+    );
 
-    // Converte para porcentagem visual.
     const percentage =
-        ((bandDb - MIN_AUDIO_DB) /
+        ((dbValue - MIN_AUDIO_DB) /
         (MAX_AUDIO_DB - MIN_AUDIO_DB)) * 100;
 
     return Math.round(
@@ -180,28 +307,31 @@ function calculateFrequencyBand(data, minHz, maxHz) {
     );
 }
 
-
-/* ======================================================
-   7. BEAT ENGINE — ANÁLISE DOS GRAVES
-   ====================================================== */
+/* ==========================================================
+   10. ANÁLISE DA ENERGIA DOS GRAVES
+   ========================================================== */
 
 function analyzeBassEnergy() {
+    if (!analyser || !frequencyFloatData) {
+        return 0;
+    }
 
-    // Obtém os dados de frequência em decibéis.
-    analyser.getFloatFrequencyData(frequencyFloatData);
+    analyser.getFloatFrequencyData(
+        frequencyFloatData
+    );
 
-    const binWidth =
-        audioContext.sampleRate / analyser.fftSize;
-
-    // Faixa utilizada para detectar ataques graves.
     const start = Math.max(
         0,
-        Math.floor(40 / binWidth)
+        frequencyToBin(40)
     );
 
     const end = Math.min(
         frequencyFloatData.length,
-        Math.ceil(180 / binWidth)
+        Math.ceil(
+            180 / (
+                audioContext.sampleRate / analyser.fftSize
+            )
+        )
     );
 
     let totalPower = 0;
@@ -211,11 +341,10 @@ function analyzeBassEnergy() {
 
         const db = frequencyFloatData[i];
 
-        if (!Number.isFinite(db)) {
+        if (!Number.isFinite(db) || db <= -100) {
             continue;
         }
 
-        // Converte decibéis em amplitude.
         const amplitude = Math.pow(10, db / 20);
 
         totalPower += amplitude * amplitude;
@@ -223,27 +352,140 @@ function analyzeBassEnergy() {
         validBins++;
     }
 
-    if (validBins === 0) {
-        return 0;
-    }
+    if (!validBins) return 0;
 
-    return Math.sqrt(totalPower / validBins);
+    return Math.sqrt(
+        totalPower / validBins
+    );
 }
 
+/* ==========================================================
+   11. CÁLCULO DO BPM
+   ========================================================== */
 
-/* ======================================================
-   8. BEAT ENGINE — DETECTOR DE BATIDAS
-   ====================================================== */
+function getMedian(values) {
+    if (!values.length) return null;
+
+    const sorted = [...values].sort(
+        (a, b) => a - b
+    );
+
+    const middle = Math.floor(
+        sorted.length / 2
+    );
+
+    return sorted.length % 2
+        ? sorted[middle]
+        : (
+            sorted[middle - 1] +
+            sorted[middle]
+        ) / 2;
+}
+
+function updateBpm(now) {
+    if (!lastBeatTime) return;
+
+    const interval = now - lastBeatTime;
+
+    if (
+        interval < BEAT_CONFIG.minInterval ||
+        interval > BEAT_CONFIG.maxInterval
+    ) {
+        return;
+    }
+
+    const bpm = 60000 / interval;
+
+    if (
+        bpm < BEAT_CONFIG.bpmMin ||
+        bpm > BEAT_CONFIG.bpmMax
+    ) {
+        return;
+    }
+
+    beatIntervals.push(interval);
+
+    if (
+        beatIntervals.length >
+        BEAT_CONFIG.intervalHistorySize
+    ) {
+        beatIntervals.shift();
+    }
+
+    const medianInterval = getMedian(
+        beatIntervals
+    );
+
+    if (!medianInterval) return;
+
+    const estimatedBpm = Math.round(
+        60000 / medianInterval
+    );
+
+    if (
+        estimatedBpm >= BEAT_CONFIG.bpmMin &&
+        estimatedBpm <= BEAT_CONFIG.bpmMax
+    ) {
+        currentBpm = estimatedBpm;
+
+        if (bpmDisplay) {
+            bpmDisplay.textContent = String(currentBpm);
+        }
+    }
+}
+
+/* ==========================================================
+   12. REGISTRO DE BATIDAS
+   ========================================================== */
+
+function registerBeat(now) {
+
+    if (lastBeatTime) {
+        updateBpm(now);
+    }
+
+    lastBeatTime = now;
+
+    beatCount++;
+
+    beatPulse = 1;
+
+    if (beatCounter) {
+        beatCounter.textContent = String(beatCount);
+    }
+
+    if (beatPulseIndicator) {
+
+        beatPulseIndicator.classList.remove(
+            "beat-active"
+        );
+
+        void beatPulseIndicator.offsetWidth;
+
+        beatPulseIndicator.classList.add(
+            "beat-active"
+        );
+    }
+
+    console.log(
+        "SYNTHORA | Beat detectado:",
+        beatCount,
+        currentBpm ? `| ${currentBpm} BPM` : ""
+    );
+}
+
+/* ==========================================================
+   13. DETECÇÃO ADAPTATIVA DE BATIDAS
+   ========================================================== */
 
 function detectBeat() {
+    if (!analyser || !audioContext) return;
 
     const now = performance.now();
 
-    // Analisa a energia atual dos graves.
     const bassEnergy = analyzeBassEnergy();
 
-    // Calcula a média das amostras anteriores.
-    const averageEnergy = bassHistory.length > 0
+    const averageEnergy = bassHistory.length
 
         ? bassHistory.reduce(
             (sum, value) => sum + value,
@@ -252,111 +494,84 @@ function detectBeat() {
 
         : 0;
 
-    // Limiar adaptativo.
-    const energyThreshold =
-        averageEnergy * BEAT_CONFIG.sensitivity;
+    const threshold = Math.max(
+        averageEnergy * BEAT_CONFIG.sensitivity,
+        BEAT_CONFIG.minEnergy
+    );
 
-    // Verifica aumento de energia.
     const energyIncreased =
-        bassEnergy > energyThreshold;
+        bassEnergy > threshold;
 
-    // Verifica ataque repentino.
     const suddenAttack =
-        bassEnergy > previousBassEnergy * 1.15;
+        bassEnergy > previousBassEnergy * 1.12;
 
-    // Evita detecções duplicadas.
     const cooldownPassed =
-        now - lastBeatTime > BEAT_CONFIG.minInterval;
+        now - lastBeatTime >= BEAT_CONFIG.minInterval;
 
-    // Verifica energia mínima.
-    const minimumEnergy =
-        bassEnergy > BEAT_CONFIG.minEnergy;
-
-    // Confirma a detecção.
     if (
+        bassHistory.length >= 8 &&
         energyIncreased &&
         suddenAttack &&
-        cooldownPassed &&
-        minimumEnergy
+        cooldownPassed
     ) {
-
         registerBeat(now);
     }
 
-    // Atualiza energia anterior.
     previousBassEnergy = bassEnergy;
 
-    // Guarda a amostra atual.
     bassHistory.push(bassEnergy);
 
-    // Limita o tamanho do histórico.
-    if (bassHistory.length > BEAT_CONFIG.historySize) {
+    if (
+        bassHistory.length >
+        BEAT_CONFIG.historySize
+    ) {
         bassHistory.shift();
     }
 }
 
-
-/* ======================================================
-   9. BEAT ENGINE — REGISTRO DA BATIDA
-   ====================================================== */
-
-function registerBeat(now) {
-
-    lastBeatTime = now;
-
-    // Incrementa o contador.
-    beatCount++;
-
-    // Ativa o efeito visual.
-    beatPulse = 1;
-
-    // Atualiza o contador HTML.
-    if (beatCounter) {
-        beatCounter.textContent = beatCount;
-    }
-
-    // Reinicia a animação do indicador.
-    if (beatPulseIndicator) {
-
-        beatPulseIndicator.classList.remove("beat-active");
-
-        void beatPulseIndicator.offsetWidth;
-
-        beatPulseIndicator.classList.add("beat-active");
-    }
-
-    console.log("BATIDA DETECTADA:", beatCount);
-}
-
-
-/* ======================================================
-   10. DESENHO DO VISUALIZADOR
-   ====================================================== */
+/* ==========================================================
+   14. VISUALIZADOR DE ESPECTRO
+   ========================================================== */
 
 function drawVisualizer() {
 
-    if (!isRunning) {
+    if (
+        !isRunning ||
+        !analyser ||
+        !canvas ||
+        !ctx
+    ) {
         return;
     }
 
-    // Agenda o próximo quadro.
-    animationId = requestAnimationFrame(drawVisualizer);
+    animationId = requestAnimationFrame(
+        drawVisualizer
+    );
 
-    // Obtém os dados para as barras.
-    analyser.getByteFrequencyData(frequencyData);
+    analyser.getByteFrequencyData(
+        frequencyData
+    );
 
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
 
-    // Limpa o quadro anterior.
-    ctx.clearRect(0, 0, width, height);
+    if (!width || !height) return;
+
+    ctx.clearRect(
+        0,
+        0,
+        width,
+        height
+    );
 
     const barCount = 90;
     const gap = 3;
 
-    const barWidth = width / barCount - gap;
+    const barWidth = Math.max(
+        1,
+        width / barCount - gap
+    );
 
-    // Cria gradiente.
     const gradient = ctx.createLinearGradient(
         0,
         height,
@@ -370,14 +585,14 @@ function drawVisualizer() {
 
     ctx.fillStyle = gradient;
 
-    // Desenha as barras.
     for (let i = 0; i < barCount; i++) {
 
         const index = Math.floor(
             i * frequencyData.length / barCount
         );
 
-        const value = frequencyData[index] / 255;
+        const value =
+            frequencyData[index] / 255;
 
         const barHeight = Math.max(
             3,
@@ -385,223 +600,136 @@ function drawVisualizer() {
         );
 
         const x = i * (barWidth + gap);
-        const y = (height - barHeight) / 2;
+
+        const y = (
+            height - barHeight
+        ) / 2;
 
         ctx.beginPath();
 
-        ctx.roundRect(
-            x,
-            y,
-            barWidth,
-            barHeight,
-            4
-        );
+        if (typeof ctx.roundRect === "function") {
+
+            ctx.roundRect(
+                x,
+                y,
+                barWidth,
+                barHeight,
+                4
+            );
+
+        } else {
+
+            ctx.rect(
+                x,
+                y,
+                barWidth,
+                barHeight
+            );
+        }
 
         ctx.fill();
     }
 
-    // Executa o detector de batidas.
     detectBeat();
 
-    // Reduz gradualmente o pulso.
     beatPulse *= 0.90;
 
-    // Atualiza os indicadores.
     updateMetrics();
 }
 
-
-/* ======================================================
-   11. ATUALIZAÇÃO DOS INDICADORES
-   ====================================================== */
+/* ==========================================================
+   15. ATUALIZAÇÃO DOS INDICADORES
+   ========================================================== */
 
 function updateMetrics() {
 
-    // Obtém o espectro em decibéis.
-    analyser.getFloatFrequencyData(frequencyFloatData);
+    if (
+        !analyser ||
+        !frequencyFloatData ||
+        !frequencyData
+    ) {
+        return;
+    }
 
-    // Calcula os graves.
+    analyser.getFloatFrequencyData(
+        frequencyFloatData
+    );
+
     const low = calculateFrequencyBand(
         frequencyFloatData,
         FREQUENCY_BANDS.low.min,
         FREQUENCY_BANDS.low.max
     );
 
-    // Calcula os médios.
     const mid = calculateFrequencyBand(
         frequencyFloatData,
         FREQUENCY_BANDS.mid.min,
         FREQUENCY_BANDS.mid.max
     );
 
-    // Calcula os agudos.
     const high = calculateFrequencyBand(
         frequencyFloatData,
         FREQUENCY_BANDS.high.min,
         FREQUENCY_BANDS.high.max
     );
 
-    // Atualiza a interface.
-    lowDisplay.textContent = low + "%";
-    midDisplay.textContent = mid + "%";
-    highDisplay.textContent = high + "%";
+    if (lowDisplay) {
+        lowDisplay.textContent = `${low}%`;
+    }
 
+    if (midDisplay) {
+        midDisplay.textContent = `${mid}%`;
+    }
 
-    // --------------------------------------------------
-    // FREQUÊNCIA DE PICO
-    // --------------------------------------------------
+    if (highDisplay) {
+        highDisplay.textContent = `${high}%`;
+    }
 
-    let peakIndex = 0;
+    /*
+      Procura o pico sem considerar o primeiro bin (0 Hz).
+      É uma estimativa do pico espectral, não necessariamente
+      a frequência fundamental da nota musical.
+    */
 
-    for (let i = 1; i < frequencyData.length; i++) {
+    let peakIndex = 1;
 
-        if (frequencyData[i] > frequencyData[peakIndex]) {
+    for (
+        let i = 2;
+        i < frequencyData.length;
+        i++
+    ) {
+        if (
+            frequencyData[i] >
+            frequencyData[peakIndex]
+        ) {
             peakIndex = i;
         }
     }
 
     const peakFrequency =
-        peakIndex * audioContext.sampleRate / analyser.fftSize;
+        peakIndex *
+        audioContext.sampleRate /
+        analyser.fftSize;
 
-    frequencyDisplay.textContent =
-        Math.round(peakFrequency) + " Hz";
-}
-
-
-/* ======================================================
-   12. INICIALIZAÇÃO DO SISTEMA
-   ====================================================== */
-
-async function startSystem() {
-
-    startButton.disabled = true;
-
-    message.textContent =
-        "Solicitando acesso ao microfone...";
-
-    try {
-
-        // Solicita acesso ao microfone.
-        audioStream = await navigator.mediaDevices.getUserMedia({
-            audio: true
-        });
-
-        // Cria o contexto de áudio.
-        audioContext = new AudioContext();
-
-        if (audioContext.state === "suspended") {
-            await audioContext.resume();
-        }
-
-        // Cria o analisador.
-        analyser = audioContext.createAnalyser();
-
-        analyser.fftSize = 2048;
-
-        analyser.smoothingTimeConstant = 0.65;
-
-        analyser.minDecibels = -100;
-        analyser.maxDecibels = -30;
-
-        // Conecta o microfone ao analisador.
-        microphone = audioContext.createMediaStreamSource(
-            audioStream
-        );
-
-        microphone.connect(analyser);
-
-        // Cria os arrays de frequência.
-        frequencyData = new Uint8Array(
-            analyser.frequencyBinCount
-        );
-
-        frequencyFloatData = new Float32Array(
-            analyser.frequencyBinCount
-        );
-
-
-        // --------------------------------------------------
-        // REINICIALIZA O BEAT ENGINE
-        // --------------------------------------------------
-
-        beatCount = 0;
-        lastBeatTime = 0;
-
-        previousBassEnergy = 0;
-        bassHistory = [];
-
-        beatPulse = 0;
-
-        if (beatCounter) {
-            beatCounter.textContent = "0";
-        }
-
-
-        // --------------------------------------------------
-        // ATUALIZA A INTERFACE
-        // --------------------------------------------------
-
-        isRunning = true;
-
-        statusElement.textContent = "ONLINE";
-        statusElement.classList.add("active");
-
-        message.textContent =
-            "SYNTHORA está analisando o áudio.";
-
-        startButton.innerHTML = "■ DESLIGAR SISTEMA";
-
-        // Inicia o visualizador.
-        drawVisualizer();
-
-    } catch (error) {
-
-        console.error("Erro de áudio:", error);
-
-        message.textContent =
-            "Não foi possível acessar o microfone. Verifique as permissões.";
-
-        // Encerra o microfone.
-        if (audioStream) {
-
-            audioStream.getTracks().forEach(
-                track => track.stop()
-            );
-        }
-
-        // Fecha o contexto de áudio.
-        if (audioContext && audioContext.state !== "closed") {
-            await audioContext.close();
-        }
-
-        // Limpa as referências.
-        audioStream = null;
-        audioContext = null;
-        analyser = null;
-        microphone = null;
-
-        frequencyData = null;
-        frequencyFloatData = null;
-
-        startButton.innerHTML = "▶ TENTAR NOVAMENTE";
-
-    } finally {
-
-        startButton.disabled = false;
+    if (frequencyDisplay) {
+        frequencyDisplay.textContent =
+            `${Math.round(peakFrequency)} Hz`;
     }
 }
 
+/* ==========================================================
+   16. LIMPEZA DOS RECURSOS DE ÁUDIO
+   ========================================================== */
 
-/* ======================================================
-   13. DESLIGAMENTO DO SISTEMA
-   ====================================================== */
+async function releaseAudioResources() {
 
-async function stopSystem() {
+    if (animationId !== null) {
 
-    // Interrompe a animação.
-    cancelAnimationFrame(animationId);
+        cancelAnimationFrame(animationId);
 
-    // Desliga as faixas do microfone.
+        animationId = null;
+    }
+
     if (audioStream) {
 
         audioStream.getTracks().forEach(
@@ -611,76 +739,254 @@ async function stopSystem() {
         audioStream = null;
     }
 
-    // Fecha o contexto.
-    if (audioContext && audioContext.state !== "closed") {
-        await audioContext.close();
+    if (
+        audioContext &&
+        audioContext.state !== "closed"
+    ) {
+        try {
+
+            await audioContext.close();
+
+        } catch (error) {
+
+            console.warn(
+                "Não foi possível fechar o AudioContext:",
+                error
+            );
+        }
     }
 
-    // Limpa as referências.
     audioContext = null;
     analyser = null;
     microphone = null;
 
     frequencyData = null;
     frequencyFloatData = null;
+}
 
-    // Atualiza o estado.
+/* ==========================================================
+   17. INICIALIZAÇÃO DO SISTEMA
+   ========================================================== */
+
+async function startSystem() {
+
+    if (isRunning || isStarting) return;
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+
+        setMessage(
+            "Seu navegador não oferece acesso ao microfone neste contexto. Use HTTPS ou localhost."
+        );
+
+        return;
+    }
+
+    isStarting = true;
+
+    if (startButton) {
+        startButton.disabled = true;
+    }
+
+    setMessage(
+        "Solicitando acesso ao microfone..."
+    );
+
+    try {
+
+        audioStream =
+            await navigator.mediaDevices.getUserMedia({
+
+                audio: {
+                    echoCancellation: false,
+                    noiseSuppression: false,
+                    autoGainControl: false
+                }
+
+            });
+
+        audioContext = new (
+            window.AudioContext ||
+            window.webkitAudioContext
+        )();
+
+        if (audioContext.state === "suspended") {
+            await audioContext.resume();
+        }
+
+        analyser = audioContext.createAnalyser();
+
+        analyser.fftSize = FFT_SIZE;
+
+        analyser.smoothingTimeConstant = SMOOTHING;
+
+        analyser.minDecibels = -100;
+        analyser.maxDecibels = -30;
+
+        microphone =
+            audioContext.createMediaStreamSource(
+                audioStream
+            );
+
+        microphone.connect(analyser);
+
+        frequencyData = new Uint8Array(
+            analyser.frequencyBinCount
+        );
+
+        frequencyFloatData = new Float32Array(
+            analyser.frequencyBinCount
+        );
+
+        resetBeatEngine();
+        resetAudioMetrics();
+
+        resizeCanvas();
+
+        isRunning = true;
+
+        setStatus("ONLINE", true);
+
+        setMessage(
+            "SYNTHORA está analisando o áudio."
+        );
+
+        if (startButton) {
+            startButton.innerHTML =
+                "■ DESLIGAR SISTEMA";
+        }
+
+        drawVisualizer();
+
+    } catch (error) {
+
+        console.error(
+            "SYNTHORA | Erro ao iniciar:",
+            error
+        );
+
+        let errorMessage =
+            "Não foi possível acessar o microfone.";
+
+        if (
+            error.name === "NotAllowedError" ||
+            error.name === "PermissionDeniedError"
+        ) {
+
+            errorMessage =
+                "Permissão do microfone negada. Autorize o acesso no navegador.";
+
+        } else if (error.name === "NotFoundError") {
+
+            errorMessage =
+                "Nenhum microfone foi encontrado.";
+
+        } else if (error.name === "NotReadableError") {
+
+            errorMessage =
+                "O microfone está sendo usado por outro aplicativo.";
+        }
+
+        await releaseAudioResources();
+
+        isRunning = false;
+
+        setStatus("OFFLINE", false);
+
+        setMessage(errorMessage);
+
+        if (startButton) {
+            startButton.innerHTML =
+                "▶ TENTAR NOVAMENTE";
+        }
+
+    } finally {
+
+        isStarting = false;
+
+        if (startButton) {
+            startButton.disabled = false;
+        }
+    }
+}
+
+/* ==========================================================
+   18. DESLIGAMENTO DO SISTEMA
+   ========================================================== */
+
+async function stopSystem() {
+
+    if (!isRunning && !isStarting) return;
+
     isRunning = false;
 
-    statusElement.textContent = "OFFLINE";
-    statusElement.classList.remove("active");
+    await releaseAudioResources();
 
-    message.textContent =
-        "Aguardando entrada de áudio...";
+    setStatus("OFFLINE", false);
 
-    startButton.innerHTML = "▶ INICIAR SISTEMA";
+    setMessage(
+        "Aguardando entrada de áudio..."
+    );
 
-    // Zera os indicadores.
-    lowDisplay.textContent = "0%";
-    midDisplay.textContent = "0%";
-    highDisplay.textContent = "0%";
-
-    frequencyDisplay.textContent = "0 Hz";
-
-    // Reinicia o Beat Engine.
-    beatCount = 0;
-    lastBeatTime = 0;
-
-    previousBassEnergy = 0;
-    bassHistory = [];
-
-    beatPulse = 0;
-
-    if (beatCounter) {
-        beatCounter.textContent = "0";
+    if (startButton) {
+        startButton.innerHTML =
+            "▶ INICIAR SISTEMA";
     }
 
-    if (beatPulseIndicator) {
-        beatPulseIndicator.classList.remove("beat-active");
-    }
+    resetAudioMetrics();
 
-    // Limpa o Canvas.
-    ctx.clearRect(
-        0,
-        0,
-        canvas.clientWidth,
-        canvas.clientHeight
+    resetBeatEngine();
+
+    if (ctx && canvas) {
+
+        ctx.clearRect(
+            0,
+            0,
+            canvas.clientWidth,
+            canvas.clientHeight
+        );
+    }
+}
+
+/* ==========================================================
+   19. EVENTO DO BOTÃO PRINCIPAL
+   ========================================================== */
+
+if (startButton) {
+
+    startButton.addEventListener(
+        "click",
+        () => {
+
+            if (isRunning) {
+
+                stopSystem();
+
+            } else {
+
+                startSystem();
+            }
+        }
+    );
+
+} else {
+
+    console.error(
+        'SYNTHORA: elemento "#startButton" não encontrado no HTML.'
     );
 }
 
+/* ==========================================================
+   20. ESTADO INICIAL
+   ========================================================== */
 
-/* ======================================================
-   14. EVENTO DO BOTÃO PRINCIPAL
-   ====================================================== */
+setStatus("OFFLINE", false);
 
-startButton.addEventListener("click", () => {
+setMessage(
+    "Aguardando entrada de áudio..."
+);
 
-    if (isRunning) {
+resetAudioMetrics();
 
-        stopSystem();
+resetBeatEngine();
 
-    } else {
-
-        startSystem();
-    }
-});
+resizeCanvas();
